@@ -13,11 +13,11 @@ import { GameSystem } from './state/gamification.js';
 import { initTheme } from './ui/theme.js';
 import { setupMainTabs, switchTab } from './ui/navigation.js';
 import { initModals, showToast, toggleGuide } from './ui/modals.js';
-import { initTableEvents, renderDisplayRingTable, renderErrorTable, renderTablePage, updatePaginationInfo, setLenFilter } from './ui/tables.js';
+import { initTableEvents, renderDisplayRingTable, renderErrorTable, renderTablePage, updatePaginationInfo, setLenFilter, isEditMode, toggleEditMode } from './ui/tables.js';
 import { initVisualizerControls, generateSVG } from './ui/visualizer.js';
 
 // Import Services
-import { handleFiles, startBatchValidation, clearValidatorQueue, toggleForceStatus, updateTableRowVerifiedStatus } from './services/validatorService.js';
+import { handleFiles, startBatchValidation, clearValidatorQueue, toggleForceStatus, updateTableRowVerifiedStatus, revalidateEditedData } from './services/validatorService.js';
 import { initBatcher, viewMissingFiles, sendBatchToValidator } from './services/batcherService.js';
 import { initConverter } from './services/converterService.js';
 
@@ -108,6 +108,8 @@ function exposeAppActions() {
     window.appActions.toggleForceStatus = toggleForceStatus;
     window.appActions.openVisualizer = openVisualizer;
     window.appActions.verifyStructure = verifyStructure;
+    window.appActions.revalidateEditedData = revalidateEditedData; // NEW: Re-validate
+    window.appActions.toggleEditMode = toggleEditMode; // NEW: Toggle edit
     
     // Batcher Actions
     window.appActions.viewMissingFiles = viewMissingFiles;
@@ -152,7 +154,9 @@ function exposeAppActions() {
         ['tab-viz', 'switchTabViz'],
         ['tab-display', 'switchTabDisplay'],
         ['tab-data', 'switchTabData'],
-        ['tab-errors', 'switchTabErrors']
+        ['tab-errors', 'switchTabErrors'],
+        ['btnToggleEditViz', 'toggleEditMode'], // NEW
+        ['btnRevalidateViz', 'revalidateEditedData'] // NEW
     ];
 
     binds.forEach(([id, action]) => {
@@ -268,8 +272,10 @@ function setupKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
         const modal = document.getElementById('vizModal');
         if (modal && !modal.classList.contains('hidden')) {
-            // Abaikan shortcut jika sedang mengetik di input box
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            // Abaikan shortcut jika sedang mengetik di input box, di dalam tabel (contenteditable), atau Edit Mode aktif
+            if (e.target.isContentEditable || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || isEditMode) {
+                if (e.key !== 'Escape') return; // Izinkan Esc untuk tetap bisa menutup modal
+            }
 
             switch(e.key.toLowerCase()) {
                 case 'arrowleft':

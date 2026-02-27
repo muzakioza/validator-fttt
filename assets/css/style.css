@@ -81,7 +81,7 @@ th.sticky-header { position: sticky; top: 0; background: #f9fafb; z-index: 10; b
 
 /* Top tabs */
 .nav-btn { position: relative; overflow: hidden; }
-.nav-btn::after { content: ''; position: absolute; bottom: 0; left: 0; width: 0%; height: 2px; background-color: #EE2E24; transition: width 0.3s; }
+.nav-btn::after { content: absolute; bottom: 0; left: 0; width: 0%; height: 2px; background-color: #EE2E24; transition: width 0.3s; }
 .nav-btn:hover::after { width: 100%; }
 .nav-btn.active::after { width: 100%; }
 
@@ -92,5 +92,70 @@ th.sticky-header { position: sticky; top: 0; background: #f9fafb; z-index: 10; b
 }
 @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
-/* NEW: Force Status Badge Style */
+/* Force Status Badge Style */
 .status-badge-manual { border: 1px dashed currentColor; }
+
+/* =========================================
+   NEW: Edit Mode & Drag-and-Drop Styles 
+   ========================================= */
+
+/* Inline Editable Cells */
+td[contenteditable="true"] {
+    cursor: text;
+    transition: all 0.2s;
+    outline: 1px dashed transparent;
+}
+td[contenteditable="true"]:hover {
+    background-color: rgba(59, 130, 246, 0.05); /* Soft blue */
+    outline-color: #cbd5e1;
+}
+td[contenteditable="true"]:focus {
+    background-color: #ffffff;
+    outline: 2px solid #3b82f6; /* Blue border */
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+.dark td[contenteditable="true"]:hover {
+    background-color: rgba(59, 130, 246, 0.1);
+    outline-color: #4b5563;
+}
+.dark td[contenteditable="true"]:focus {
+    background-color: #1f2937;
+    outline: 2px solid #3b82f6;
+    color: #ffffff;
+}
+
+/* Drag Handle */
+.drag-handle {
+    cursor: grab;
+    color: #94a3b8;
+    padding: 0 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.drag-handle:active {
+    cursor: grabbing;
+}
+.dark .drag-handle {
+    color: #6b7280;
+}
+.drag-handle:hover {
+    color: #3b82f6;
+}
+
+/* Dragging Row State */
+tr.dragging {
+    opacity: 0.5;
+    background-color: #f1f5f9 !important;
+}
+.dark tr.dragging {
+    background-color: #374151 !important;
+}
+
+/* Drop Targets Indicators */
+tr.drag-over-top td {
+    border-top: 2px solid #3b82f6 !important;
+}
+tr.drag-over-bottom td {
+    border-bottom: 2px solid #3b82f6 !important;
+}

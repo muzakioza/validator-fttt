@@ -1,6 +1,7 @@
 /**
  * src/services/validatorService.js
  * Menangani antrean file, proses validasi Excel (SheetJS), dan pengecekan Rules (R5-R20).
+ * Update: Ditambahkan pemisahan logika validasi untuk fitur Re-Validate Mode Edit.
  */
 
 import { appState, recalculateStats, clearValidatorState } from '../state/store.js';
@@ -95,7 +96,7 @@ export function updateRowStatusUI(rowId, item) {
     `;
 }
 
-// --- FUNGSI ANTREAN & VALIDASI ---
+// --- FUNGSI ANTREAN & PEMROSESAN FILE AWAL ---
 
 export function handleFiles(files) {
     const tbody = document.getElementById('result-body');
@@ -189,13 +190,14 @@ export async function startBatchValidation() {
     }, 2000);
 }
 
+// Membaca file dan mempersiapkan array sebelum dilempar ke logic validasi murni
 async function processFile(file, rowId) {
     const row = document.getElementById(rowId);
     if (!row) return;
 
     const statusCell = row.cells[2];
-    const verifiedCell = row.cells[3]; 
     const msgCell = row.cells[4];
+    const verifiedCell = row.cells[3];
     const actionCell = row.cells[5];
 
     statusCell.innerHTML = `<span class="loader"></span>`;
@@ -209,14 +211,13 @@ async function processFile(file, rowId) {
         
         let rawBelow = window.XLSX.utils.sheet_to_json(workbook.Sheets['below_ring'], { defval: "" });
         
-        let belowData = rawBelow.map((r, idx) => {
+        let belowData = rawBelow.map((r) => {
             const newRow = {};
             Object.keys(r).forEach(k => {
                 const upperK = k.toUpperCase().trim();
                 if (['PID', 'RING_ID'].includes(upperK)) return; 
                 newRow[upperK] = r[k];
             });
-            newRow._rowIndex = idx + 2; 
             return newRow;
         });
 
@@ -224,9 +225,56 @@ async function processFile(file, rowId) {
         const missing = required.filter(c => !Object.keys(belowData[0] || {}).includes(c));
         if (missing.length) throw new Error(`Kolom hilang di below_ring: ${missing.join(', ')}`);
 
+        // Sort Data pada pemrosesan AWAL SAJA
         belowData.sort((a, b) => String(a.STRNO || "").localeCompare(String(b.STRNO || "")));
 
-        belowData.forEach(r => {
+        let displayData = [];
+        if (workbook.SheetNames.includes('display_ring')) {
+            const rawDisplay = window.XLSX.utils.sheet_to_json(workbook.Sheets['display_ring'], { defval: "" });
+            displayData = rawDisplay.map(r => {
+                const newRow = {};
+                Object.keys(r).forEach(k => newRow[k.toUpperCase().trim()] = r[k]);
+                return newRow;
+            });
+        }
+
+        const anchorPid = extractAnchorPid(file.name);
+
+        // Eksekusi Logika Validasi (Bisa dipanggil ulang saat Re-Validate)
+        await executeValidation(file.name, anchorPid, belowData, displayData, rowId, false);
+
+    } catch (err) {
+        console.error(err);
+        statusCell.innerHTML = `<span class="bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 py-1 px-3 rounded-md text-xs font-bold uppercase">Error</span>`;
+        msgCell.innerText = err.message;
+        verifiedCell.innerHTML = "-";
+        actionCell.innerHTML = "-";
+        appState.stats.total++;
+        appState.stats.fail++;
+        updateDashboardUI();
+    }
+}
+
+// --- LOGIKA VALIDASI MURNI (RULES R5 - R20) ---
+// Dipisahkan agar bisa dipakai untuk initial load maupun saat Re-Validate hasil editan
+
+async function executeValidation(fileName, anchorPid, belowData, displayData, rowId, isRevalidation = false) {
+    const row = document.getElementById(rowId);
+    let statusCell, msgCell;
+    
+    if (row) {
+        statusCell = row.cells[2];
+        msgCell = row.cells[4];
+        if (isRevalidation) {
+            statusCell.innerHTML = `<span class="loader"></span>`;
+            msgCell.innerText = "Re-validating...";
+        }
+    }
+
+    try {
+        // Kalkulasi ulang Row Index & Length (Penting jika user merubah urutan / teks via Edit Mode)
+        belowData.forEach((r, idx) => {
+            r._rowIndex = idx + 2; 
             const s = String(r.STRNO || "");
             const len = (s.toLowerCase() === "<na>" || s === "") ? 0 : s.length;
             r.STRNO_LENGTH = len;
@@ -238,8 +286,6 @@ async function processFile(file, rowId) {
         const rule5_Allowed = [17, 21, 26, 30];
         const seenStrno = new Set();
         const duplicates = new Set();
-
-        const anchorPid = extractAnchorPid(file.name);
 
         const segmentMap = {}; 
         let segmentOrder = []; 
@@ -372,7 +418,8 @@ async function processFile(file, rowId) {
         });
 
         const segments = belowData.filter(r => r.STRNO_LENGTH === 21);
-        segments.sort((a,b) => String(a.STRNO||"").localeCompare(String(b.STRNO||"")));
+        // Mempertahankan urutan index saat revalidation, bukan mensortir ulang berdasarkan text
+        // segments.sort((a,b) => String(a.STRNO||"").localeCompare(String(b.STRNO||"")));
 
         for(let k=0; k < segments.length - 1; k++) {
             const curr = segments[k];
@@ -418,15 +465,7 @@ async function processFile(file, rowId) {
             errors.push({ Rule: "R13_ANCHOR_PID_MISSING", Row: "GLOBAL", Message: `Anchor PID '${anchorPid}' (dari Nama File) tidak ditemukan sama sekali pada data Core.` });
         }
 
-        let displayData = [];
-        if (workbook.SheetNames.includes('display_ring')) {
-            const rawDisplay = window.XLSX.utils.sheet_to_json(workbook.Sheets['display_ring'], { defval: "" });
-            displayData = rawDisplay.map(r => {
-                const newRow = {};
-                Object.keys(r).forEach(k => newRow[k.toUpperCase().trim()] = r[k]);
-                return newRow;
-            });
-
+        if (displayData.length) {
             let lastPidCounts = null; 
             let lastCableId = null;
             const colsCheck = ["LINK_DESCRIPTION", "LINK_FRM_FLOC", "LINK_TO_FLOC", "FUNCTIONAL_LOCATION_LINK_OBJECT"];
@@ -487,16 +526,17 @@ async function processFile(file, rowId) {
         if (errors.length > 0) statusStr = "FAIL";
         else if (warnings.length > 0) statusStr = "WARNING";
 
-        appState.stats.total++;
-        if(statusStr === "PASS") {
-            appState.stats.pass++;
-            GameSystem.addXP(10, "Validation Passed");
-        } else if (statusStr === "FAIL") {
-            appState.stats.fail++;
-        } else {
-            appState.stats.warning++; 
+        if (!isRevalidation) {
+            appState.stats.total++;
+            if(statusStr === "PASS") {
+                appState.stats.pass++;
+                GameSystem.addXP(10, "Validation Passed");
+            } else if (statusStr === "FAIL") {
+                appState.stats.fail++;
+            } else {
+                appState.stats.warning++; 
+            }
         }
-        updateDashboardUI();
 
         const newWb = window.XLSX.utils.book_new();
         
@@ -526,8 +566,9 @@ async function processFile(file, rowId) {
              window.XLSX.utils.book_append_sheet(newWb, wsWarn, "WARNING_LOG");
         }
 
-        appState.processed[file.name] = {
-            fileName: file.name,
+        // Simpan Hasil ke Memory AppState
+        appState.processed[fileName] = {
+            fileName: fileName,
             wb: newWb, 
             belowData: belowData,
             displayData: displayData,
@@ -540,17 +581,25 @@ async function processFile(file, rowId) {
             isManuallyOverridden: false 
         };
         
-        appState.processedKeys = Object.keys(appState.processed);
+        if (!isRevalidation) {
+            appState.processedKeys = Object.keys(appState.processed);
+        } else {
+            // Update the global stats to account for the new status
+            recalculateStats();
+        }
 
-        updateRowStatusUI(rowId, appState.processed[file.name]);
+        updateDashboardUI();
+        updateRowStatusUI(rowId, appState.processed[fileName]);
         updateTableRowVerifiedStatus(rowId, anchorPid);
 
-        if (statusStr === "PASS") {
-             msgCell.innerHTML = "<span class='text-green-600 dark:text-green-400 font-medium'><i class='fa-solid fa-check-circle mr-1'></i> Validated Successfully</span>";
-        } else if (statusStr === "WARNING") {
-             msgCell.innerHTML = `<span class='text-orange-600 dark:text-orange-400 font-medium'><i class='fa-solid fa-triangle-exclamation mr-1'></i> Found ${warnings.length} warnings</span>`;
-        } else {
-             msgCell.innerHTML = `<span class='text-red-600 dark:text-red-400 font-medium'><i class='fa-solid fa-xmark mr-1'></i> Found ${errors.length} errors</span>`;
+        if (row) {
+            if (statusStr === "PASS") {
+                 msgCell.innerHTML = "<span class='text-green-600 dark:text-green-400 font-medium'><i class='fa-solid fa-check-circle mr-1'></i> Validated Successfully</span>";
+            } else if (statusStr === "WARNING") {
+                 msgCell.innerHTML = `<span class='text-orange-600 dark:text-orange-400 font-medium'><i class='fa-solid fa-triangle-exclamation mr-1'></i> Found ${warnings.length} warnings</span>`;
+            } else {
+                 msgCell.innerHTML = `<span class='text-red-600 dark:text-red-400 font-medium'><i class='fa-solid fa-xmark mr-1'></i> Found ${errors.length} errors</span>`;
+            }
         }
 
         if(appState.currentQueueFilter && appState.currentQueueFilter !== 'all') {
@@ -559,15 +608,57 @@ async function processFile(file, rowId) {
             filterQueueTable();
         }
 
+        return appState.processed[fileName];
+
     } catch (err) {
-        console.error(err);
-        statusCell.innerHTML = `<span class="bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 py-1 px-3 rounded-md text-xs font-bold uppercase">Error</span>`;
-        msgCell.innerText = err.message;
-        verifiedCell.innerHTML = "-";
-        actionCell.innerHTML = "-";
-        appState.stats.total++;
-        appState.stats.fail++;
-        updateDashboardUI();
+        console.error("Validation Logic Error:", err);
+        throw err;
+    }
+}
+
+// --- FUNGSI RE-VALIDATE (FITUR EDIT) ---
+
+export async function revalidateEditedData() {
+    const fileName = appState.processedKeys[appState.currentFileIndex];
+    if (!fileName) return;
+
+    const item = appState.processed[fileName];
+    if (!item) return;
+
+    showToast("Memproses ulang validasi...", "info");
+
+    try {
+        // Panggil ulang logika validasi bermodalkan data yang telah diubah
+        const updatedItem = await executeValidation(item.fileName, item.pid, item.belowData, item.displayData, item.rowId, true);
+        
+        // --- Update UI Visualizer ---
+        const badge = document.getElementById('vizStatusBadge');
+        if (badge) {
+            if (updatedItem.status === 'PASS') {
+                badge.className = "font-bold text-xs px-2 py-1 rounded uppercase bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300";
+            } else if (updatedItem.status === 'WARNING') {
+                badge.className = "font-bold text-xs px-2 py-1 rounded uppercase bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300";
+            } else {
+                badge.className = "font-bold text-xs px-2 py-1 rounded uppercase bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300";
+            }
+            badge.innerText = updatedItem.status;
+        }
+
+        // Merender ulang komponen visual dengan Promise dinamis (mengatasi circular dependency)
+        import('../ui/tables.js').then(m => {
+            m.renderErrorTable([...updatedItem.errors, ...(updatedItem.warnings || [])]);
+            m.renderDisplayRingTable(updatedItem.displayData);
+            m.filterTable(true); // Mempertahankan pagination page (true)
+        });
+
+        import('../ui/visualizer.js').then(m => {
+            m.generateSVG(updatedItem.displayData, updatedItem.belowData, updatedItem.pid);
+        });
+
+        showToast("Data berhasil divalidasi dan di-update!", "success");
+
+    } catch (err) {
+        showToast("Terjadi kesalahan saat re-validasi: " + err.message, "error");
     }
 }
 
@@ -591,3 +682,7 @@ export function toggleForceStatus(fileName) {
     
     showToast(`Status updated to ${item.status}`, item.status === 'PASS' ? 'success' : 'error');
 }
+
+// Ekspos ke global context agar terbaca dari script di UI (tables.js binding)
+window.appActions = window.appActions || {};
+window.appActions.revalidateEditedData = revalidateEditedData;

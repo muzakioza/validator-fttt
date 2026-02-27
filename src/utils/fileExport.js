@@ -5,6 +5,7 @@
 
 import { appState, batcherState } from '../state/store.js';
 import { showToast } from '../ui/modals.js';
+import { GameSystem } from '../state/gamification.js';
 
 // --- Helper Internal untuk Memicu Download ---
 function triggerDownload(blob, filename) {
@@ -127,15 +128,34 @@ export function downloadReport() {
     const reportData = [];
     pKeys.forEach((key, idx) => {
         const item = appState.processed[key];
+        
+        // Setup Cek Asset
+        const cekAsset = item.status === 'PASS' ? "Done Upload SAP" : "NY OK";
+        
+        // Setup Verify Status
+        const verifyStatus = GameSystem.isVerified(item.pid) ? "Verified" : "Unverified";
+        
+        // Setup Remarks (Concatenate error and warning messages)
+        let remarksArr = [];
+        if (item.errors && item.errors.length > 0) {
+            item.errors.forEach(e => remarksArr.push(`[${e.Rule}] ${e.Message}`));
+        }
+        if (item.warnings && item.warnings.length > 0) {
+            item.warnings.forEach(w => remarksArr.push(`[${w.Rule}] ${w.Message}`));
+        }
+        const remarks = remarksArr.length > 0 ? remarksArr.join(" | ") : "OK";
+
         reportData.push({
             "No": idx + 1,
-            "File Name": item.fileName,
-            "Target PID": item.pid,
+            "Project ID": item.pid || "-",
+            "Cek Asset": cekAsset,
             "Status": item.status,
-            "Total Errors": item.errors ? item.errors.length : 0,
-            "Total Warnings": item.warnings ? item.warnings.length : 0,
-            "Manually Overridden": item.isManuallyOverridden ? "YES" : "NO",
-            "Original Status": item.originalStatus || "-"
+            "Total Error": item.errors ? item.errors.length : 0,
+            "Total Warning": item.warnings ? item.warnings.length : 0,
+            "Manually": item.isManuallyOverridden ? "YES" : "NO",
+            "Verify Status": verifyStatus,
+            "Original Status": item.originalStatus || "-",
+            "Remarks": remarks
         });
     });
 

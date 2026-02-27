@@ -1,61 +1,31 @@
-import { appState, recalculateStats } from '../state/store.js';
-import { updateTableRowVerifiedStatus, updateDashboardUI } from '../services/validatorService.js';
-import { filterTable, renderDisplayRingTable, renderErrorTable, isEditMode } from './tables.js';
-import { GameSystem } from '../state/gamification.js';
-import { showToast } from './modals.js';
+/**
+ * src/ui/visualizer.js
+ * Menangani logika interaksi mouse (pan & zoom) dan pembuatan SVG Topology.
+ */
 
 let currentScale = 1;
 let isDragging = false;
 let startX, startY, scrollLeft, scrollTop;
 
-export function initVisualizerEvents() {
-    const modal = document.getElementById('vizModal');
-    const btnClose = document.getElementById('btnCloseModal');
-    const btnNext = document.getElementById('btnModalNext');
-    const btnPrev = document.getElementById('btnModalPrev');
+// Diekspor karena dipanggil di DOMContentLoaded (main.js)
+export function initVisualizerControls() {
     const container = document.getElementById('viz-scroll-container');
-
-    if (btnClose) {
-        btnClose.addEventListener('click', closeVisualizer);
-    }
-
-    // Navigasi Tab (Viz, Display, Data, Errors)
-    const tabs = ['viz', 'display', 'data', 'errors'];
-    tabs.forEach(tab => {
-        const btn = document.getElementById(`tab-${tab}`);
-        if (btn) {
-            btn.addEventListener('click', () => {
-                tabs.forEach(t => {
-                    document.getElementById(`tab-${t}`).classList.remove('active', 'text-mitratel-red');
-                    document.getElementById(`tab-${t}`).classList.add('text-gray-500', 'dark:text-gray-400');
-                    document.getElementById(`content-${t}`).classList.add('hidden');
-                });
-                btn.classList.add('active', 'text-mitratel-red');
-                btn.classList.remove('text-gray-500', 'dark:text-gray-400');
-                document.getElementById(`content-${tab}`).classList.remove('hidden');
-            });
-        }
-    });
-
-    // Kontrol Zoom (Topology)
-    document.getElementById('btnZoomIn')?.addEventListener('click', () => {
-        currentScale = Math.min(currentScale + 0.2, 3);
-        document.getElementById('viz-scale-container').style.transform = `scale(${currentScale})`;
-    });
     
-    document.getElementById('btnZoomOut')?.addEventListener('click', () => {
-        currentScale = Math.max(currentScale - 0.2, 0.2);
-        document.getElementById('viz-scale-container').style.transform = `scale(${currentScale})`;
-    });
-    
+    // Interaksi Zoom via Tombol
+    document.getElementById('btnZoomIn')?.addEventListener('click', () => changeZoom(0.2));
+    document.getElementById('btnZoomOut')?.addEventListener('click', () => changeZoom(-0.2));
     document.getElementById('btnZoomReset')?.addEventListener('click', () => {
         currentScale = 1;
-        document.getElementById('viz-scale-container').style.transform = `scale(1)`;
+        const sc = document.getElementById('viz-scale-container');
+        if(sc) sc.style.transform = `scale(1)`;
     });
 
     // Mouse Drag untuk Panning Topology
     if (container) {
         container.addEventListener('mousedown', (e) => {
+            // Mencegah drag layar jika user sedang mengklik area yang bisa diedit (tabel)
+            if(e.target.isContentEditable) return;
+
             isDragging = true;
             container.style.cursor = 'grabbing';
             startX = e.pageX - container.offsetLeft;
@@ -85,157 +55,27 @@ export function initVisualizerEvents() {
             container.scrollTop = scrollTop - walkY;
         });
     }
-
-    // Global Keyboard Shortcuts
-    document.addEventListener('keydown', (e) => {
-        const vizModal = document.getElementById('vizModal');
-        if (vizModal && !vizModal.classList.contains('hidden')) {
-            
-            // --- MENCEGAH KONFLIK SHORTCUT SAAT EDIT MODE ---
-            // Jika target adalah elemen yang bisa diedit (cell tabel, input text, dsb),
-            // ATAU jika isEditMode sedang aktif dari tombol, kita abaikan shortcut-nya.
-            if (e.target.isContentEditable || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || isEditMode) {
-                // Pengecualian: Izinkan tombol Escape (Esc) untuk tetap berfungsi menutup modal
-                if (e.key !== 'Escape') {
-                    return; 
-                }
-            }
-
-            // Eksekusi Shortcut normal
-            switch (e.key.toLowerCase()) {
-                case 'arrowleft':
-                    if (btnPrev && !btnPrev.disabled) btnPrev.click();
-                    break;
-                case 'arrowright':
-                    if (btnNext && !btnNext.disabled) btnNext.click();
-                    break;
-                case 'escape':
-                    closeVisualizer();
-                    break;
-                case '1': document.getElementById('tab-viz')?.click(); break;
-                case '2': document.getElementById('tab-display')?.click(); break;
-                case '3': document.getElementById('tab-data')?.click(); break;
-                case '4': document.getElementById('tab-errors')?.click(); break;
-                case 'f': document.getElementById('btnForceToggleViz')?.click(); break;
-                case 'v': document.getElementById('btnVerifyStructure')?.click(); break;
-                case '=': 
-                case '+': document.getElementById('btnZoomIn')?.click(); break;
-                case '-': document.getElementById('btnZoomOut')?.click(); break;
-                case 'w': if (container) container.scrollTop -= 50; break;
-                case 's': if (container) container.scrollTop += 50; break;
-                case 'a': if (container) container.scrollLeft -= 50; break;
-                case 'd': if (container) container.scrollLeft += 50; break;
-            }
-        }
-    });
 }
 
-export function openVisualizer(fileName) {
-    const item = appState.processed[fileName];
-    if (!item) return;
-
-    appState.currentFileIndex = appState.processedKeys.indexOf(fileName);
-    appState.currentData = item.belowData;
-    appState.targetPID = item.pid;
-    
-    // Terapkan Filter & Render Ulang Tabel Tenant
-    filterTable();
-
-    document.getElementById('modalFileName').innerText = item.fileName;
-    document.getElementById('targetPidDisplay').innerText = `Target: ${item.pid}`;
-    
-    const badge = document.getElementById('vizStatusBadge');
-    if (item.status === 'PASS') {
-        badge.className = "font-bold text-xs px-2 py-1 rounded uppercase bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300";
-    } else if (item.status === 'WARNING') {
-        badge.className = "font-bold text-xs px-2 py-1 rounded uppercase bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300";
-    } else {
-        badge.className = "font-bold text-xs px-2 py-1 rounded uppercase bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300";
+// Diekspor karena dipanggil oleh keyboard shortcut w,a,s,d di main.js
+export function panViz(dx, dy) {
+    const container = document.getElementById('viz-scroll-container');
+    if (container) {
+        container.scrollLeft += dx;
+        container.scrollTop += dy;
     }
-    
-    let manualHtml = item.isManuallyOverridden ? ` <span class="text-[9px] ml-1 opacity-70 border border-current px-1 rounded"><i class="fa-solid fa-gavel"></i> Override</span>` : '';
-    badge.innerHTML = item.status + manualHtml;
-
-    // Persiapkan Data Tab Tabel
-    renderErrorTable([...item.errors, ...(item.warnings || [])]);
-    renderDisplayRingTable(item.displayData);
-
-    // Persiapkan Tab SVG Topology
-    generateSVG(item.displayData, item.belowData, item.pid);
-
-    // Setup Navigasi File Prev/Next
-    const btnPrev = document.getElementById('btnModalPrev');
-    const btnNext = document.getElementById('btnModalNext');
-    
-    btnPrev.disabled = appState.currentFileIndex === 0;
-    btnNext.disabled = appState.currentFileIndex === appState.processedKeys.length - 1;
-
-    btnPrev.onclick = () => {
-        if (appState.currentFileIndex > 0) openVisualizer(appState.processedKeys[appState.currentFileIndex - 1]);
-    };
-    btnNext.onclick = () => {
-        if (appState.currentFileIndex < appState.processedKeys.length - 1) openVisualizer(appState.processedKeys[appState.currentFileIndex + 1]);
-    };
-
-    // Tombol Toggle Status Force
-    const btnForce = document.getElementById('btnForceToggleViz');
-    if(btnForce) {
-        const toggleIcon = item.status === 'PASS' ? 'fa-thumbs-down' : 'fa-thumbs-up';
-        const toggleText = item.status === 'PASS' ? 'Force Fail' : 'Force Pass';
-        btnForce.innerHTML = `<i class="fa-solid ${toggleIcon}"></i> ${toggleText}`;
-        btnForce.onclick = () => {
-            if(window.appActions && window.appActions.toggleForceStatus) {
-                window.appActions.toggleForceStatus(fileName);
-                openVisualizer(fileName); // Reload
-            }
-        };
-    }
-
-    // Tombol Verify
-    const btnVerify = document.getElementById('btnVerifyStructure');
-    if(btnVerify) {
-        if (GameSystem.isVerified(item.pid)) {
-            btnVerify.innerHTML = `<i class="fa-solid fa-check-circle"></i> Verified`;
-            btnVerify.className = "flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide border transition-all bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/30 dark:border-emerald-700 dark:text-emerald-400";
-            btnVerify.onclick = () => {
-                GameSystem.unverifyPID(item.pid);
-                updateTableRowVerifiedStatus(item.rowId, item.pid);
-                openVisualizer(fileName); // Reload
-            };
-        } else {
-            btnVerify.innerHTML = `<i class="fa-regular fa-circle"></i> Mark Verified`;
-            btnVerify.className = "flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide border transition-all bg-white border-gray-200 text-slate-700 hover:bg-emerald-50 hover:text-emerald-600 hover:border-emerald-200 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-emerald-900/20 dark:hover:text-emerald-400";
-            btnVerify.onclick = () => {
-                GameSystem.verifyPID(item.pid);
-                updateTableRowVerifiedStatus(item.rowId, item.pid);
-                showToast("Structure marked as Verified!", "success");
-                openVisualizer(fileName); // Reload
-            };
-        }
-    }
-
-    // Reset Zoom Topology
-    currentScale = 1;
-    document.getElementById('viz-scale-container').style.transform = `scale(1)`;
-    document.getElementById('vizModal').classList.remove('hidden');
-    document.body.style.overflow = 'hidden'; 
-    document.getElementById('tab-viz').click(); 
 }
 
-export function closeVisualizer() {
-    // Jika User masih di Edit Mode saat menutup modal, kita matikan Edit Mode
-    if (isEditMode && typeof window.appActions?.toggleEditMode === 'function') {
-        window.appActions.toggleEditMode();
+// Diekspor karena dipanggil oleh keyboard shortcut + dan - di main.js
+export function changeZoom(delta) {
+    currentScale = Math.max(0.2, Math.min(currentScale + delta, 3));
+    const container = document.getElementById('viz-scale-container');
+    if (container) {
+        container.style.transform = `scale(${currentScale})`;
     }
-    
-    document.getElementById('vizModal').classList.add('hidden');
-    document.body.style.overflow = '';
 }
 
-// ==========================================
-// GENERATE SVG TOPOLOGY LOGIC
-// ==========================================
-
+// Logika Render Topology (Tetap utuh)
 export function generateSVG(displayData, belowData, targetPid) {
     const scaleContainer = document.getElementById('viz-scale-container');
     
@@ -262,9 +102,6 @@ export function generateSVG(displayData, belowData, targetPid) {
             </filter>
             <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
                 <polygon points="0 0, 10 3.5, 0 7" fill="#9CA3AF" />
-            </marker>
-            <marker id="arrowhead-red" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-                <polygon points="0 0, 10 3.5, 0 7" fill="#EE2E24" />
             </marker>
         </defs>
     `;
@@ -308,7 +145,7 @@ export function generateSVG(displayData, belowData, targetPid) {
     const xSpacing = 350; // Jarak antar Node
 
     // Mengatur Posisi X & Y
-    nodeKeys.forEach((key, index) => {
+    nodeKeys.forEach((key) => {
         nodes[key].x = currentX;
         nodes[key].y = yCenter;
         currentX += xSpacing;
@@ -339,7 +176,7 @@ export function generateSVG(displayData, belowData, targetPid) {
                 const cores = cableCores[edge.cableId];
                 let coreY = startY + 15;
                 
-                cores.forEach((pid, idx) => {
+                cores.forEach((pid) => {
                     const isTarget = targetPid && pid.toUpperCase().includes(targetPid.toUpperCase());
                     const rectClass = isTarget ? 'pid-box highlight-pid-box' : 'pid-box';
                     const textClass = isTarget ? 'highlight-pid-text' : '';
@@ -371,7 +208,6 @@ export function generateSVG(displayData, belowData, targetPid) {
 
     svgContent += `</svg>`;
     
-    // Tambahkan style class spesifik ke kontainer
     scaleContainer.innerHTML = svgContent;
     scaleContainer.classList.add('fade-in');
 }

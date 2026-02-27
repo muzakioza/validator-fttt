@@ -390,15 +390,24 @@ export function renderTablePage() {
                     const srcStrno = String(srcObj.STRNO || "");
                     const targetStrno = String(targetObj.STRNO || "");
 
-                    // 1. Kumpulkan semua row yang merupakan bagian dari src (Parent + Children)
-                    // Fungsi startsWith() otomatis akan mengelompokkan segmen(21) dengan elemen(26) dan core(30) anaknya
-                    const itemsToMove = appState.currentData.filter(item => String(item.STRNO || "").startsWith(srcStrno));
+                    // 1. Kumpulkan semua row untuk dipindahkan & row yang tersisa
+                    const itemsToMove = [];
+                    const remainingData = [];
+                    for (let i = 0; i < appState.currentData.length; i++) {
+                        if (String(appState.currentData[i].STRNO || "").startsWith(srcStrno)) {
+                            itemsToMove.push(appState.currentData[i]);
+                        } else {
+                            remainingData.push(appState.currentData[i]);
+                        }
+                    }
 
-                    // 2. Hapus kelompok itemsToMove dari data global untuk dipindahkan
-                    appState.currentData = appState.currentData.filter(item => !String(item.STRNO || "").startsWith(srcStrno));
+                    // 2. Modifikasi Array secara IN-PLACE. 
+                    // Ini penting agar referensi memori global (item.belowData) ikut berubah
+                    appState.currentData.length = 0; 
+                    appState.currentData.push(...remainingData);
 
-                    // 3. Cari posisi global (index) dari target drop setelah data dicabut
-                    let targetGlobalIdx = appState.currentData.indexOf(targetObj);
+                    // 3. Cari posisi global (index) dari target drop di array yang sudah dikurangi tadi
+                    let targetGlobalIdx = appState.currentData.findIndex(item => item === targetObj);
 
                     if (targetGlobalIdx > -1) {
                         // Jika arah drag ke Bawah (index awal lebih kecil dari index drop di UI)
@@ -413,10 +422,10 @@ export function renderTablePage() {
                             targetGlobalIdx = lastChildIdx + 1; // Posisi insert setelah anak target terakhir
                         }
                         
-                        // 4. Masukkan kembali grup data ke posisi barunya
+                        // 4. Masukkan kembali grup data ke posisi barunya secara IN-PLACE
                         appState.currentData.splice(targetGlobalIdx, 0, ...itemsToMove);
                     } else {
-                        // Fallback jika karena suatu hal target tidak ditemukan
+                        // Fallback jika targetObj tidak ketemu
                         appState.currentData.push(...itemsToMove);
                     }
 

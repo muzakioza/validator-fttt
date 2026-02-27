@@ -13,11 +13,11 @@ import { GameSystem } from './state/gamification.js';
 import { initTheme } from './ui/theme.js';
 import { setupMainTabs, switchTab } from './ui/navigation.js';
 import { initModals, showToast, toggleGuide } from './ui/modals.js';
-import { initTableEvents, renderDisplayRingTable, renderErrorTable, renderTablePage, updatePaginationInfo, setLenFilter, toggleEditModeUI } from './ui/tables.js';
-import { initVisualizerControls, generateSVG, panViz, changeZoom } from './ui/visualizer.js';
+import { initTableEvents, renderDisplayRingTable, renderErrorTable, renderTablePage, updatePaginationInfo, setLenFilter } from './ui/tables.js';
+import { initVisualizerControls, generateSVG } from './ui/visualizer.js';
 
 // Import Services
-import { handleFiles, startBatchValidation, clearValidatorQueue, toggleForceStatus, updateTableRowVerifiedStatus, revalidateFile } from './services/validatorService.js';
+import { handleFiles, startBatchValidation, clearValidatorQueue, toggleForceStatus, updateTableRowVerifiedStatus } from './services/validatorService.js';
 import { initBatcher, viewMissingFiles, sendBatchToValidator } from './services/batcherService.js';
 import { initConverter } from './services/converterService.js';
 
@@ -44,10 +44,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // 4. Setup Validator Drop Zone & Inputs
     setupValidatorEvents();
 
-    // 5. Ekspos fungsi global untuk UI Event (onclick yang dirender secara dinamis)
+    // 5. Ekspos fungsi global untuk UI Event (onclick)
     exposeAppActions();
     
-    // 6. Setup Keyboard Shortcuts
+    // Setup Keyboard Shortcuts
     setupKeyboardShortcuts();
 });
 
@@ -97,12 +97,6 @@ function setupValidatorEvents() {
     if (fileElem) {
         fileElem.addEventListener('change', function() { handleFiles(this.files); }, false);
     }
-
-    // Toggle Edit Mode di dalam Modal
-    const toggleEditMode = document.getElementById('toggleEditMode');
-    if(toggleEditMode) {
-        toggleEditMode.addEventListener('change', (e) => toggleEditModeUI(e.target.checked));
-    }
 }
 
 function exposeAppActions() {
@@ -114,14 +108,6 @@ function exposeAppActions() {
     window.appActions.toggleForceStatus = toggleForceStatus;
     window.appActions.openVisualizer = openVisualizer;
     window.appActions.verifyStructure = verifyStructure;
-    
-    // Action untuk memicu Re-Validate data yang diedit
-    window.appActions.revalidateData = () => {
-        const fileName = appState.processedKeys[appState.currentFileIndex];
-        if(fileName) {
-            revalidateFile(fileName);
-        }
-    };
     
     // Batcher Actions
     window.appActions.viewMissingFiles = viewMissingFiles;
@@ -148,7 +134,7 @@ function exposeAppActions() {
     window.appActions.switchTabData = () => switchTab('data', renderDataCallback, updatePaginationInfo);
     window.appActions.switchTabErrors = () => switchTab('errors');
 
-    // Hubungkan tombol statis HTML ke fungsi global
+    // Hubungkan tombol HTML static ke fungsi global
     const binds = [
         ['btnStartValidation', 'startBatchValidation'],
         ['btnClearFiles', 'clearValidatorQueue'],
@@ -166,8 +152,7 @@ function exposeAppActions() {
         ['tab-viz', 'switchTabViz'],
         ['tab-display', 'switchTabDisplay'],
         ['tab-data', 'switchTabData'],
-        ['tab-errors', 'switchTabErrors'],
-        ['btnRevalidate', 'revalidateData'] 
+        ['tab-errors', 'switchTabErrors']
     ];
 
     binds.forEach(([id, action]) => {
@@ -183,13 +168,6 @@ function exposeAppActions() {
 function openVisualizer(fileName) {
     const item = appState.processed[fileName];
     if (!item) return;
-
-    // MATIKAN EDIT MODE SAAT MEMBUKA MODAL BARU ATAU BERPINDAH FILE
-    const toggleEditMode = document.getElementById('toggleEditMode');
-    if(toggleEditMode) { 
-        toggleEditMode.checked = false; 
-        toggleEditModeUI(false); 
-    }
 
     appState.currentFileIndex = appState.processedKeys.indexOf(fileName);
     appState.targetPID = item.pid;
@@ -248,14 +226,13 @@ function openVisualizer(fileName) {
         };
     }
 
-    // Update Referensi State untuk rendering
+    // Render Data
+    renderDisplayRingTable(item.displayData);
+    renderErrorTable([...item.errors, ...(item.warnings || [])]);
+    
     appState.currentData = item.belowData;
     appState.filteredData = [...appState.currentData];
     appState.currentPage = 1;
-
-    // Render Data Tabel
-    renderDisplayRingTable(item.displayData);
-    renderErrorTable([...item.errors, ...(item.warnings || [])]);
     
     // Reset Filter Text Search di modal Data
     const tableSearch = document.getElementById('tableSearch');
@@ -267,7 +244,6 @@ function openVisualizer(fileName) {
     // Render Visualizer
     generateSVG(item.displayData, item.belowData, item.pid);
 
-    // Tampilkan Modal
     document.getElementById('vizModal').classList.remove('hidden');
     window.appActions.switchTabViz();
 }
@@ -292,8 +268,8 @@ function setupKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
         const modal = document.getElementById('vizModal');
         if (modal && !modal.classList.contains('hidden')) {
-            // Abaikan shortcut jika sedang mengetik di input box atau sedang mengedit tabel
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
+            // Abaikan shortcut jika sedang mengetik di input box
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
             switch(e.key.toLowerCase()) {
                 case 'arrowleft':
@@ -311,19 +287,19 @@ function setupKeyboardShortcuts() {
                 case '4':
                     window.appActions.switchTabErrors(); break;
                 case 'w':
-                    panViz(0, -50); break;
+                    import('./ui/visualizer.js').then(m => m.panViz(0, -50)); break;
                 case 's':
-                    panViz(0, 50); break;
+                    import('./ui/visualizer.js').then(m => m.panViz(0, 50)); break;
                 case 'a':
-                    panViz(-50, 0); break;
+                    import('./ui/visualizer.js').then(m => m.panViz(-50, 0)); break;
                 case 'd':
-                    panViz(50, 0); break;
+                    import('./ui/visualizer.js').then(m => m.panViz(50, 0)); break;
                 case '+':
                 case '=':
-                    changeZoom(0.1); break;
+                    import('./ui/visualizer.js').then(m => m.changeZoom(0.1)); break;
                 case '-':
                 case '_':
-                    changeZoom(-0.1); break;
+                    import('./ui/visualizer.js').then(m => m.changeZoom(-0.1)); break;
                 case 'v':
                     document.getElementById('btnVerifyStructure')?.click(); break;
                 case 'f':

@@ -5,9 +5,73 @@
  * - Rendering Tabel Data Display Ring
  * - Rendering Tabel Data Tenant (beserta Pagination)
  * - Rendering Tabel Error/Warning Log
+ * - FITUR BARU: Edit Mode & Drag-and-Drop Reordering
  */
 
 import { appState } from '../state/store.js';
+import { showToast } from './modals.js';
+
+// --- STATE EDIT MODE ---
+export let isEditMode = false;
+let dragSrcIndex = -1;
+
+export function toggleEditMode() {
+    isEditMode = !isEditMode;
+    const btnViz = document.getElementById('btnToggleEditViz');
+    
+    if (btnViz) {
+        if (isEditMode) {
+            btnViz.classList.add('bg-blue-100', 'border-blue-300', 'shadow-inner', 'dark:bg-blue-900/40');
+            btnViz.innerHTML = `<i class="fa-solid fa-pen-to-square"></i> Exit Edit Mode`;
+            showToast("Edit Mode Aktif. Anda dapat mengetik di dalam tabel dan men-drag baris.", "info");
+        } else {
+            btnViz.classList.remove('bg-blue-100', 'border-blue-300', 'shadow-inner', 'dark:bg-blue-900/40');
+            btnViz.innerHTML = `<i class="fa-solid fa-pen-to-square"></i> Toggle Edit Mode`;
+            showToast("Edit Mode Dinonaktifkan.", "info");
+        }
+    }
+    
+    // Render ulang tabel agar masuk/keluar dari mode edit secara visual
+    const currentFileName = appState.processedKeys[appState.currentFileIndex];
+    if (currentFileName && appState.processed[currentFileName]) {
+        const item = appState.processed[currentFileName];
+        renderDisplayRingTable(item.displayData);
+        renderTablePage();
+    }
+}
+
+// --- DRAG AND DROP HELPERS ---
+function handleDragStart(e, idx) {
+    if (!isEditMode) return;
+    dragSrcIndex = idx;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/html', e.currentTarget.innerHTML);
+    e.currentTarget.classList.add('dragging');
+}
+
+function handleDragOver(e) {
+    if (!isEditMode) return;
+    if (e.preventDefault) e.preventDefault(); // Diperlukan agar bisa di-drop
+    e.dataTransfer.dropEffect = 'move';
+    return false;
+}
+
+function handleDragEnter(e) {
+    if (!isEditMode) return;
+    e.currentTarget.classList.add('drag-over-bottom');
+}
+
+function handleDragLeave(e) {
+    if (!isEditMode) return;
+    e.currentTarget.classList.remove('drag-over-bottom', 'drag-over-top');
+}
+
+function handleDragEnd(e) {
+    if (!isEditMode) return;
+    e.currentTarget.classList.remove('dragging');
+    const rows = e.currentTarget.parentNode.querySelectorAll('tr');
+    rows.forEach(r => r.classList.remove('drag-over-bottom', 'drag-over-top'));
+}
 
 // --- LOGIKA TABEL ANTREAN UTAMA ---
 
@@ -81,7 +145,7 @@ export function renderDisplayRingTable(displayData) {
     tbody.innerHTML = '';
     
     if (!displayData || displayData.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-8 text-center text-gray-400 italic">No Data Available in display_ring</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="px-6 py-8 text-center text-gray-400 italic">No Data Available in display_ring</td></tr>';
         return;
     }
 
@@ -89,20 +153,61 @@ export function renderDisplayRingTable(displayData) {
     const columns = allKeys.filter(k => k !== 'PID' && k !== 'RING_ID');
 
     let headerHTML = '<tr>';
+    if (isEditMode) {
+        headerHTML += `<th class="px-2 py-3 w-10 sticky-header border-b border-gray-100 dark:border-gray-800"></th>`;
+    }
     columns.forEach(col => {
         headerHTML += `<th class="px-4 py-3 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider sticky-header border-b border-gray-100 dark:border-gray-800">${col.replace(/_/g, ' ')}</th>`;
     });
     headerHTML += '</tr>';
     thead.innerHTML = headerHTML;
 
-    displayData.forEach(row => {
+    displayData.forEach((row, idx) => {
         const tr = document.createElement('tr');
         tr.className = "hover:bg-gray-50 dark:hover:bg-gray-800/50 transition";
-        let rowHTML = '';
+        
+        // Setup Drag and Drop events if Edit Mode
+        if (isEditMode) {
+            tr.draggable = true;
+            tr.addEventListener('dragstart', (e) => handleDragStart(e, idx));
+            tr.addEventListener('dragover', handleDragOver);
+            tr.addEventListener('dragenter', handleDragEnter);
+            tr.addEventListener('dragleave', handleDragLeave);
+            tr.addEventListener('dragend', handleDragEnd);
+            tr.addEventListener('drop', (e) => {
+                if (!isEditMode) return;
+                e.stopPropagation();
+                if (dragSrcIndex !== idx) {
+                    const itemToMove = displayData.splice(dragSrcIndex, 1)[0];
+                    displayData.splice(idx, 0, itemToMove);
+                    renderDisplayRingTable(displayData); // Rerender
+                }
+                return false;
+            });
+            
+            // Kolom icon Drag Handle
+            const tdDrag = document.createElement('td');
+            tdDrag.className = "px-2 py-2 border-b border-gray-50 dark:border-gray-800 text-center drag-handle select-none";
+            tdDrag.innerHTML = '<i class="fa-solid fa-grip-lines"></i>';
+            tr.appendChild(tdDrag);
+        }
+
         columns.forEach(col => {
-            rowHTML += `<td class="px-4 py-2 border-b border-gray-50 dark:border-gray-800 text-slate-600 dark:text-gray-300 whitespace-nowrap">${row[col] || '-'}</td>`;
+            const td = document.createElement('td');
+            td.className = "px-4 py-2 border-b border-gray-50 dark:border-gray-800 text-slate-600 dark:text-gray-300 whitespace-nowrap";
+            td.innerText = row[col] || '-';
+            
+            // Setup Content Editable if Edit Mode
+            if (isEditMode) {
+                td.contentEditable = "true";
+                td.addEventListener('blur', (e) => {
+                    let newVal = e.target.innerText.trim();
+                    if(newVal === '-') newVal = '';
+                    if(row[col] !== newVal) row[col] = newVal;
+                });
+            }
+            tr.appendChild(td);
         });
-        tr.innerHTML = rowHTML;
         tbody.appendChild(tr);
     });
 }
@@ -162,13 +267,12 @@ export function setLenFilter(len) {
     filterTable();
 }
 
-export function filterTable() {
+export function filterTable(keepPage = false) {
     const input = document.getElementById('tableSearch');
     const term = input ? input.value.toLowerCase() : '';
     const lenFilter = appState.currentLenFilter;
 
     appState.filteredData = appState.currentData.filter(row => {
-        // PERBAIKAN: Gunakan String(...) dan panggil uppercase properties (STRNO, PLTXT, dll)
         const strno = String(row.STRNO || "").toLowerCase();
         const pltxt = String(row.PLTXT || "").toLowerCase();
         const stort = String(row.STORT || "").toLowerCase();
@@ -187,7 +291,7 @@ export function filterTable() {
         return matchesText && matchesLen;
     });
 
-    appState.currentPage = 1;
+    if (!keepPage) appState.currentPage = 1;
     renderTablePage();
     updatePaginationInfo();
 }
@@ -233,32 +337,103 @@ export function updatePaginationInfo() {
 
 export function renderTablePage() {
     const tbody = document.getElementById('data-table-body');
+    const thead = document.getElementById('data-table-head');
     if (!tbody) return;
+
+    // Inject/Remove header drag column untuk mode edit
+    if (thead) {
+        const trHead = thead.querySelector('tr');
+        if (trHead) {
+            const existingHandle = trHead.querySelector('.edit-handle-th');
+            if (isEditMode && !existingHandle) {
+                const th = document.createElement('th');
+                th.className = "py-3 px-2 w-10 edit-handle-th sticky-header border-b border-gray-100 dark:border-gray-800";
+                trHead.insertBefore(th, trHead.firstChild);
+            } else if (!isEditMode && existingHandle) {
+                existingHandle.remove();
+            }
+        }
+    }
 
     tbody.innerHTML = "";
     const startIdx = (appState.currentPage - 1) * appState.rowsPerPage;
     const pageData = appState.filteredData.slice(startIdx, startIdx + appState.rowsPerPage);
 
     if (pageData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-400 italic">No data found matching your search</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-gray-400 italic">No data found matching your search</td></tr>`;
         return;
     }
 
-    pageData.forEach(row => {
+    pageData.forEach((row, idx) => {
         const tr = document.createElement('tr');
-        // PERBAIKAN: Gunakan huruf kapital (PLTXT, STRNO, dll)
         const pltxt = String(row.PLTXT || "");
         const isMatch = appState.targetPID && pltxt.includes(appState.targetPID);
         
-        if(isMatch) tr.classList.add('row-highlight');
+        if (isMatch && !isEditMode) tr.classList.add('row-highlight');
+        else if (isMatch && isEditMode) tr.classList.add('bg-red-50/30', 'dark:bg-red-900/10'); // Highlight lebih soft di mode edit
         
+        if (isEditMode) {
+            tr.draggable = true;
+            tr.addEventListener('dragstart', (e) => handleDragStart(e, idx));
+            tr.addEventListener('dragover', handleDragOver);
+            tr.addEventListener('dragenter', handleDragEnter);
+            tr.addEventListener('dragleave', handleDragLeave);
+            tr.addEventListener('dragend', handleDragEnd);
+            tr.addEventListener('drop', (e) => {
+                if (!isEditMode) return;
+                e.stopPropagation();
+                if (dragSrcIndex !== idx) {
+                    const srcObj = pageData[dragSrcIndex];
+                    const targetObj = pageData[idx];
+                    
+                    // Kita cari index originalnya di keseluruhan data (bukan yang terfilter)
+                    const globalSrcIdx = appState.currentData.indexOf(srcObj);
+                    const globalTargetIdx = appState.currentData.indexOf(targetObj);
+                    
+                    if (globalSrcIdx > -1 && globalTargetIdx > -1) {
+                        const itemToMove = appState.currentData.splice(globalSrcIdx, 1)[0];
+                        appState.currentData.splice(globalTargetIdx, 0, itemToMove);
+                        
+                        // Render ulang dan terapkan filter saat ini (keep page aktif)
+                        filterTable(true); 
+                    }
+                }
+                return false;
+            });
+        }
+
+        // Helper string
+        let tdDrag = isEditMode ? `<td class="py-2 px-2 border-b border-gray-50 dark:border-gray-800 text-center drag-handle select-none"><i class="fa-solid fa-grip-lines"></i></td>` : '';
+        const buildCell = (val, key, extClass = "") => {
+            return `<td class="py-2 px-6 border-b border-gray-50 dark:border-gray-800 text-sm ${extClass}" ${isEditMode ? `contenteditable="true" data-key="${key}"` : ''}>${val || '-'}</td>`;
+        };
+
         tr.innerHTML = `
-            <td class="py-2 px-6 text-sm font-mono text-slate-600 dark:text-gray-300">${row.STRNO || '-'}</td>
-            <td class="py-2 px-6 text-sm text-slate-800 dark:text-white font-medium">${row.ABCKZ || '-'}</td>
-            <td class="py-2 px-6 text-sm ${isMatch ? 'font-bold text-mitratel-red' : 'text-slate-800 dark:text-white'}">${row.PLTXT || '-'}</td>
-            <td class="py-2 px-6 text-sm text-slate-500 dark:text-gray-400">${row.STORT || '-'}</td>
-            <td class="py-2 px-6 text-sm text-slate-500 dark:text-gray-400">${row.ARBPL || '-'}</td>
+            ${tdDrag}
+            ${buildCell(row.STRNO, 'STRNO', 'font-mono text-slate-600 dark:text-gray-300')}
+            ${buildCell(row.ABCKZ, 'ABCKZ', 'text-slate-800 dark:text-white font-medium')}
+            ${buildCell(row.PLTXT, 'PLTXT', isMatch && !isEditMode ? 'font-bold text-mitratel-red' : 'text-slate-800 dark:text-white')}
+            ${buildCell(row.STORT, 'STORT', 'text-slate-500 dark:text-gray-400')}
+            ${buildCell(row.ARBPL, 'ARBPL', 'text-slate-500 dark:text-gray-400')}
         `;
+
+        if (isEditMode) {
+            tr.querySelectorAll('td[contenteditable="true"]').forEach(td => {
+                td.addEventListener('blur', (e) => {
+                    const key = td.getAttribute('data-key');
+                    let newVal = e.target.innerText.trim();
+                    if (newVal === '-') newVal = '';
+                    
+                    if (row[key] !== newVal) {
+                        row[key] = newVal;
+                        if (key === 'STRNO') {
+                            row.STRNO_LENGTH = newVal.length; // Otomatis perbarui STRNO_LENGTH jika diubah
+                        }
+                    }
+                });
+            });
+        }
+
         tbody.appendChild(tr);
     });
 }
@@ -281,11 +456,28 @@ export function initTableEvents() {
     });
 
     const tableSearch = document.getElementById('tableSearch');
-    if(tableSearch) tableSearch.addEventListener('keyup', filterTable);
+    if(tableSearch) tableSearch.addEventListener('keyup', () => filterTable(false));
 
     const btnPrev = document.getElementById('btnPrev');
     if(btnPrev) btnPrev.addEventListener('click', () => changePage(-1));
 
     const btnNext = document.getElementById('btnNext');
     if(btnNext) btnNext.addEventListener('click', () => changePage(1));
+
+    // NEW: Bindings for Edit Mode & Revalidation (Visualizer Modal)
+    const btnToggleEdit = document.getElementById('btnToggleEditViz');
+    if (btnToggleEdit) {
+        btnToggleEdit.addEventListener('click', toggleEditMode);
+    }
+
+    const btnRevalidate = document.getElementById('btnRevalidateViz');
+    if (btnRevalidate) {
+        btnRevalidate.addEventListener('click', () => {
+            if (window.appActions && window.appActions.revalidateEditedData) {
+                window.appActions.revalidateEditedData();
+            } else {
+                showToast("Re-validasi akan dipasang di Langkah C", "info");
+            }
+        });
+    }
 }

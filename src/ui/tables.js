@@ -12,9 +12,8 @@ import { appState } from '../state/store.js';
 // --- LOGIKA TABEL ANTREAN UTAMA ---
 
 export function setQueueFilter(status) {
-    appState.currentQueueFilter = status; // Simpan di appState agar bisa diakses global
+    appState.currentQueueFilter = status; 
     
-    // Update style tombol filter
     ['all', 'pass', 'fail', 'warning'].forEach(s => {
         const btn = document.getElementById(`filter-btn-${s.toLowerCase()}`);
         if(!btn) return;
@@ -44,7 +43,6 @@ export function filterQueueTable() {
     const currentQueueFilter = appState.currentQueueFilter || 'all';
 
     for (let i = 0; i < tr.length; i++) {
-        // Column 1 is Filename/PID, Column 2 is Status
         const tdName = tr[i].getElementsByTagName("td")[1]; 
         const tdStatus = tr[i].getElementsByTagName("td")[2]; 
         
@@ -170,14 +168,20 @@ export function filterTable() {
     const lenFilter = appState.currentLenFilter;
 
     appState.filteredData = appState.currentData.filter(row => {
-        const matchesText = row.strno.toLowerCase().includes(term) || 
-                            row.pltxt.toLowerCase().includes(term) ||
-                            row.stort.toLowerCase().includes(term) || 
-                            row.arbpl.toLowerCase().includes(term);
+        // PERBAIKAN: Gunakan String(...) dan panggil uppercase properties (STRNO, PLTXT, dll)
+        const strno = String(row.STRNO || "").toLowerCase();
+        const pltxt = String(row.PLTXT || "").toLowerCase();
+        const stort = String(row.STORT || "").toLowerCase();
+        const arbpl = String(row.ARBPL || "").toLowerCase();
+
+        const matchesText = strno.includes(term) || 
+                            pltxt.includes(term) ||
+                            stort.includes(term) || 
+                            arbpl.includes(term);
 
         let matchesLen = true;
         if (lenFilter !== 'all') {
-            matchesLen = (row.strno.length === parseInt(lenFilter));
+            matchesLen = (strno.length === parseInt(lenFilter));
         }
 
         return matchesText && matchesLen;
@@ -242,14 +246,18 @@ export function renderTablePage() {
 
     pageData.forEach(row => {
         const tr = document.createElement('tr');
-        const isMatch = appState.targetPID && row.pltxt.includes(appState.targetPID);
+        // PERBAIKAN: Gunakan huruf kapital (PLTXT, STRNO, dll)
+        const pltxt = String(row.PLTXT || "");
+        const isMatch = appState.targetPID && pltxt.includes(appState.targetPID);
+        
         if(isMatch) tr.classList.add('row-highlight');
+        
         tr.innerHTML = `
-            <td class="py-2 px-6 text-sm font-mono text-slate-600 dark:text-gray-300">${row.strno}</td>
-            <td class="py-2 px-6 text-sm text-slate-800 dark:text-white font-medium">${row.abckz}</td>
-            <td class="py-2 px-6 text-sm ${isMatch ? 'font-bold text-mitratel-red' : 'text-slate-800 dark:text-white'}">${row.pltxt || '-'}</td>
-            <td class="py-2 px-6 text-sm text-slate-500 dark:text-gray-400">${row.stort || '-'}</td>
-            <td class="py-2 px-6 text-sm text-slate-500 dark:text-gray-400">${row.arbpl || '-'}</td>
+            <td class="py-2 px-6 text-sm font-mono text-slate-600 dark:text-gray-300">${row.STRNO || '-'}</td>
+            <td class="py-2 px-6 text-sm text-slate-800 dark:text-white font-medium">${row.ABCKZ || '-'}</td>
+            <td class="py-2 px-6 text-sm ${isMatch ? 'font-bold text-mitratel-red' : 'text-slate-800 dark:text-white'}">${row.PLTXT || '-'}</td>
+            <td class="py-2 px-6 text-sm text-slate-500 dark:text-gray-400">${row.STORT || '-'}</td>
+            <td class="py-2 px-6 text-sm text-slate-500 dark:text-gray-400">${row.ARBPL || '-'}</td>
         `;
         tbody.appendChild(tr);
     });

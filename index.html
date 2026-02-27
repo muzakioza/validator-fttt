@@ -569,10 +569,22 @@
                         </h3>
                         <p class="text-xs text-gray-400 mt-1" id="modalFileName">Filename.xlsx</p>
                     </div>
+
+                    <!-- NEW: Edit Mode Button -->
+                    <button id="btnToggleEditViz" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide border transition-all bg-blue-50 hover:bg-blue-100 text-blue-600 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-900/40">
+                        <i class="fa-solid fa-pen-to-square"></i> Toggle Edit Mode
+                    </button>
+
+                    <!-- NEW: Re-Validate Button -->
+                    <button id="btnRevalidateViz" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide border transition-all bg-purple-50 hover:bg-purple-100 text-purple-600 border-purple-200 dark:bg-purple-900/20 dark:border-purple-800 dark:text-purple-400 dark:hover:bg-purple-900/40">
+                        <i class="fa-solid fa-rotate-right"></i> Re-Validate
+                    </button>
+
                     <!-- Manual Verify Button -->
                     <button id="btnVerifyStructure" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide border transition-all"></button>
-                     <!-- Force Toggle Button -->
-                     <button id="btnForceToggleViz" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide border transition-all bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-300">
+                    
+                    <!-- Force Toggle Button -->
+                    <button id="btnForceToggleViz" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide border transition-all bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-300">
                         <i class="fa-solid fa-gavel"></i> Override Status
                     </button>
                 </div>
@@ -672,7 +684,8 @@
                     </div>
                     <div class="flex-1 overflow-auto rounded-xl border border-gray-200 dark:border-gray-800">
                         <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
-                            <thead class="bg-gray-50 dark:bg-gray-800 sticky-header">
+                            <!-- ID removed on TR below because header HTML may change dynamically in JS during edit mode -->
+                            <thead class="bg-gray-50 dark:bg-gray-800 sticky-header" id="data-table-head">
                                 <tr>
                                     <th class="py-3 px-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">STRNO</th>
                                     <th class="py-3 px-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">ABCKZ</th>

@@ -108,8 +108,10 @@ function exposeAppActions() {
     window.appActions.toggleForceStatus = toggleForceStatus;
     window.appActions.openVisualizer = openVisualizer;
     window.appActions.verifyStructure = verifyStructure;
-    window.appActions.revalidateEditedData = revalidateEditedData; // NEW: Re-validate
-    window.appActions.toggleEditMode = toggleEditMode; // NEW: Toggle edit
+    
+    // Edit & Re-Validate Actions
+    window.appActions.toggleEditMode = toggleEditMode;
+    window.appActions.revalidateEditedData = revalidateEditedData;
     
     // Batcher Actions
     window.appActions.viewMissingFiles = viewMissingFiles;
@@ -155,8 +157,8 @@ function exposeAppActions() {
         ['tab-display', 'switchTabDisplay'],
         ['tab-data', 'switchTabData'],
         ['tab-errors', 'switchTabErrors'],
-        ['btnToggleEditViz', 'toggleEditMode'], // NEW
-        ['btnRevalidateViz', 'revalidateEditedData'] // NEW
+        ['btnToggleEditViz', 'toggleEditMode'],
+        ['btnRevalidateViz', 'revalidateEditedData']
     ];
 
     binds.forEach(([id, action]) => {
@@ -272,9 +274,9 @@ function setupKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
         const modal = document.getElementById('vizModal');
         if (modal && !modal.classList.contains('hidden')) {
-            // Abaikan shortcut jika sedang mengetik di input box, di dalam tabel (contenteditable), atau Edit Mode aktif
-            if (e.target.isContentEditable || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || isEditMode) {
-                if (e.key !== 'Escape') return; // Izinkan Esc untuk tetap bisa menutup modal
+            // Abaikan shortcut jika sedang mengetik di input, tabel (contenteditable), atau Edit Mode aktif
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable || isEditMode) {
+                if (e.key !== 'Escape') return; // Izinkan tombol Esc untuk menutup modal
             }
 
             switch(e.key.toLowerCase()) {

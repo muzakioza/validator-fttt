@@ -5,7 +5,7 @@
  * - Rendering Tabel Data Display Ring
  * - Rendering Tabel Data Tenant (beserta Pagination)
  * - Rendering Tabel Error/Warning Log
- * - FITUR BARU: Edit Mode & Drag-and-Drop Reordering
+ * - FITUR BARU: Edit Mode & Smart Group Drag-and-Drop Reordering
  */
 
 import { appState } from '../state/store.js';
@@ -382,21 +382,46 @@ export function renderTablePage() {
             tr.addEventListener('drop', (e) => {
                 if (!isEditMode) return;
                 e.stopPropagation();
+                
                 if (dragSrcIndex !== idx) {
                     const srcObj = pageData[dragSrcIndex];
                     const targetObj = pageData[idx];
                     
-                    // Kita cari index originalnya di keseluruhan data (bukan yang terfilter)
-                    const globalSrcIdx = appState.currentData.indexOf(srcObj);
-                    const globalTargetIdx = appState.currentData.indexOf(targetObj);
-                    
-                    if (globalSrcIdx > -1 && globalTargetIdx > -1) {
-                        const itemToMove = appState.currentData.splice(globalSrcIdx, 1)[0];
-                        appState.currentData.splice(globalTargetIdx, 0, itemToMove);
+                    const srcStrno = String(srcObj.STRNO || "");
+                    const targetStrno = String(targetObj.STRNO || "");
+
+                    // 1. Kumpulkan semua row yang merupakan bagian dari src (Parent + Children)
+                    // Fungsi startsWith() otomatis akan mengelompokkan segmen(21) dengan elemen(26) dan core(30) anaknya
+                    const itemsToMove = appState.currentData.filter(item => String(item.STRNO || "").startsWith(srcStrno));
+
+                    // 2. Hapus kelompok itemsToMove dari data global untuk dipindahkan
+                    appState.currentData = appState.currentData.filter(item => !String(item.STRNO || "").startsWith(srcStrno));
+
+                    // 3. Cari posisi global (index) dari target drop setelah data dicabut
+                    let targetGlobalIdx = appState.currentData.indexOf(targetObj);
+
+                    if (targetGlobalIdx > -1) {
+                        // Jika arah drag ke Bawah (index awal lebih kecil dari index drop di UI)
+                        if (dragSrcIndex < idx) {
+                            // Kita harus melewati target beserta seluruh "anak-anak" dari target tersebut
+                            // agar grup yang ditarik ditempatkan tepat SETELAH grup target
+                            let lastChildIdx = targetGlobalIdx;
+                            while (lastChildIdx + 1 < appState.currentData.length && 
+                                   String(appState.currentData[lastChildIdx + 1].STRNO || "").startsWith(targetStrno)) {
+                                lastChildIdx++;
+                            }
+                            targetGlobalIdx = lastChildIdx + 1; // Posisi insert setelah anak target terakhir
+                        }
                         
-                        // Render ulang dan terapkan filter saat ini (keep page aktif)
-                        filterTable(true); 
+                        // 4. Masukkan kembali grup data ke posisi barunya
+                        appState.currentData.splice(targetGlobalIdx, 0, ...itemsToMove);
+                    } else {
+                        // Fallback jika karena suatu hal target tidak ditemukan
+                        appState.currentData.push(...itemsToMove);
                     }
+
+                    // Render ulang dan terapkan filter
+                    filterTable(true); 
                 }
                 return false;
             });
@@ -463,21 +488,4 @@ export function initTableEvents() {
 
     const btnNext = document.getElementById('btnNext');
     if(btnNext) btnNext.addEventListener('click', () => changePage(1));
-
-    // NEW: Bindings for Edit Mode & Revalidation (Visualizer Modal)
-    const btnToggleEdit = document.getElementById('btnToggleEditViz');
-    if (btnToggleEdit) {
-        btnToggleEdit.addEventListener('click', toggleEditMode);
-    }
-
-    const btnRevalidate = document.getElementById('btnRevalidateViz');
-    if (btnRevalidate) {
-        btnRevalidate.addEventListener('click', () => {
-            if (window.appActions && window.appActions.revalidateEditedData) {
-                window.appActions.revalidateEditedData();
-            } else {
-                showToast("Re-validasi akan dipasang di Langkah C", "info");
-            }
-        });
-    }
 }

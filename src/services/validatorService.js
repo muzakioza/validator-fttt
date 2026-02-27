@@ -211,13 +211,14 @@ async function processFile(file, rowId) {
         
         let rawBelow = window.XLSX.utils.sheet_to_json(workbook.Sheets['below_ring'], { defval: "" });
         
-        let belowData = rawBelow.map((r) => {
+        let belowData = rawBelow.map((r, idx) => {
             const newRow = {};
             Object.keys(r).forEach(k => {
                 const upperK = k.toUpperCase().trim();
                 if (['PID', 'RING_ID'].includes(upperK)) return; 
                 newRow[upperK] = r[k];
             });
+            // Hapus rowIndex init di sini karena akan di-recalc di executeValidation
             return newRow;
         });
 

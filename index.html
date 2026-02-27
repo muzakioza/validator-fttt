@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SAP Migration - Mitratel Non-Tower Asset</title>
     
-    <!-- Eksternal CSS -->
+    <!-- Eksternal CSS yang baru dipisahkan -->
     <link rel="stylesheet" href="./assets/css/style.css">
     
     <script src="https://cdn.tailwindcss.com"></script>
@@ -109,7 +109,7 @@
                 <div>
                     <h1 class="text-xl font-bold text-slate-900 dark:text-white">SAP Migration Suite</h1>
                     <p class="text-sm text-slate-500 dark:text-gray-400 mt-1 flex items-center gap-2">
-                        <span class="bg-gray-100 dark:bg-gray-800 text-xs px-2 py-0.5 rounded text-gray-600 dark:text-gray-300 font-mono">v4.4 (Inline Edit)</span>
+                        <span class="bg-gray-100 dark:bg-gray-800 text-xs px-2 py-0.5 rounded text-gray-600 dark:text-gray-300 font-mono">v4.32 (Strict R19)</span>
                         Validation Rules
                     </p>
                 </div>
@@ -505,7 +505,7 @@
             <button id="btnCloseGuide" class="absolute top-6 right-6 text-gray-400 hover:text-slate-900 dark:hover:text-white transition">
                 <i class="fa-solid fa-xmark text-xl"></i>
             </button>
-            <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-6">User Guide <span class="text-mitratel-red">v4.4</span></h2>
+            <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-6">User Guide <span class="text-mitratel-red">v4.32</span></h2>
             <div class="space-y-4 text-sm text-slate-600 dark:text-gray-300 overflow-y-auto max-h-[60vh] pr-2">
                  <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
                     <h3 class="font-bold text-slate-900 dark:text-white mb-2"><i class="fa-solid fa-keyboard text-mitratel-red mr-2"></i>New: Keyboard Shortcuts</h3>
@@ -520,7 +520,7 @@
                     </ul>
                 </div>
                  <div class="p-4 bg-orange-50 dark:bg-orange-900/10 rounded-xl mt-4 border border-orange-100 dark:border-orange-800">
-                    <h3 class="font-bold text-slate-900 dark:text-white mb-2"><i class="fa-solid fa-star text-orange-500 mr-2"></i>Rules (v4.32)</h3>
+                    <h3 class="font-bold text-slate-900 dark:text-white mb-2"><i class="fa-solid fa-star text-orange-500 mr-2"></i>New Rules (v4.32)</h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                         <div>
                             <strong class="text-red-600 dark:text-red-400">R16: Anti-Split (FAIL/WARN)</strong>
@@ -569,30 +569,16 @@
                         </h3>
                         <p class="text-xs text-gray-400 mt-1" id="modalFileName">Filename.xlsx</p>
                     </div>
-                </div>
-                
-                <div class="flex items-center gap-4">
-                    <!-- NEW: EDIT MODE CONTROLS -->
-                    <div class="hidden md:flex items-center bg-orange-50 dark:bg-orange-900/20 px-3 py-1.5 rounded-lg border border-orange-200 dark:border-orange-800 gap-3">
-                        <label class="flex items-center gap-2 text-xs font-bold text-orange-700 dark:text-orange-400 cursor-pointer">
-                            <input type="checkbox" id="toggleEditMode" class="form-checkbox w-4 h-4 text-mitratel-red rounded focus:ring-0 border-orange-300">
-                            Enable Edit
-                        </label>
-                        <button id="btnRevalidate" class="hidden bg-mitratel-red hover:bg-red-700 text-white px-3 py-1 rounded text-xs font-bold transition shadow-sm transform active:scale-95">
-                            <i class="fa-solid fa-rotate-right mr-1"></i> Re-Validate
-                        </button>
-                    </div>
-
-                    <div class="hidden md:block w-px h-6 bg-gray-200 dark:bg-gray-700"></div>
-
                     <!-- Manual Verify Button -->
                     <button id="btnVerifyStructure" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide border transition-all"></button>
                      <!-- Force Toggle Button -->
                      <button id="btnForceToggleViz" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide border transition-all bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-300">
-                        <i class="fa-solid fa-gavel"></i> Override
+                        <i class="fa-solid fa-gavel"></i> Override Status
                     </button>
-
-                    <div class="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-1 ml-2">
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <div class="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
                         <button id="btnModalPrev" class="w-10 h-8 rounded-md flex items-center justify-center hover:bg-white dark:hover:bg-gray-700 shadow-sm disabled:opacity-30 disabled:shadow-none transition" title="Previous (Left Arrow)">
                             <i class="fa-solid fa-chevron-left text-xs"></i>
                         </button>
@@ -655,18 +641,17 @@
                         <h4 class="font-bold text-slate-800 dark:text-white">Sheet: display_ring</h4>
                         <span class="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded">Filtered View</span>
                     </div>
-                    <div class="flex-1 overflow-auto rounded-xl border border-gray-200 dark:border-gray-800 relative">
-                        <!-- Add table-layout fixed to maintain widths during edit -->
-                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800 text-xs table-fixed">
+                    <div class="flex-1 overflow-auto rounded-xl border border-gray-200 dark:border-gray-800">
+                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800 text-xs">
                             <thead class="bg-gray-50 dark:bg-gray-800" id="display-ring-head"></thead>
-                            <tbody id="display-ring-body" class="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-800 relative"></tbody>
+                            <tbody id="display-ring-body" class="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-800"></tbody>
                         </table>
                     </div>
                 </div>
 
                 <!-- Tenant Data -->
                 <div id="content-data" class="absolute inset-0 p-8 hidden flex flex-col bg-white dark:bg-gray-900">
-                    <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+                    <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
                         <div class="relative w-full md:w-80">
                             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
                             <input type="text" id="tableSearch" placeholder="Search STRNO, PID..." class="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-gray-800 border-none rounded-lg text-sm focus:ring-2 focus:ring-mitratel-red focus:outline-none dark:text-white">
@@ -685,28 +670,21 @@
                             <span id="showStart">0</span>-<span id="showEnd">0</span> of <span id="totalRows">0</span>
                         </div>
                     </div>
-
-                    <!-- Warning Edit Mode -->
-                    <div id="editModeWarning" class="hidden bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 px-4 py-2 rounded-lg text-xs font-bold mb-4 flex justify-between items-center border border-orange-200 dark:border-orange-800">
-                        <span><i class="fa-solid fa-triangle-exclamation mr-2"></i>Edit Mode Active. Pagination & Filtering are disabled to allow Drag & Drop reordering.</span>
-                    </div>
-
                     <div class="flex-1 overflow-auto rounded-xl border border-gray-200 dark:border-gray-800">
-                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800 table-fixed">
+                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
                             <thead class="bg-gray-50 dark:bg-gray-800 sticky-header">
                                 <tr>
-                                    <th class="py-3 px-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 w-[50px] drag-handle-header hidden"><i class="fa-solid fa-grip-vertical"></i></th>
-                                    <th class="py-3 px-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase w-[30%]">STRNO</th>
-                                    <th class="py-3 px-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase w-[15%]">ABCKZ</th>
-                                    <th class="py-3 px-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase w-[30%]">PLTXT</th>
-                                    <th class="py-3 px-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase w-[15%]">STORT</th>
-                                    <th class="py-3 px-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase w-[10%]">ARBPL</th>
+                                    <th class="py-3 px-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">STRNO</th>
+                                    <th class="py-3 px-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">ABCKZ</th>
+                                    <th class="py-3 px-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">PLTXT</th>
+                                    <th class="py-3 px-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">STORT</th>
+                                    <th class="py-3 px-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">ARBPL</th>
                                 </tr>
                             </thead>
-                            <tbody id="data-table-body" class="bg-white dark:bg-gray-900 divide-y divide-gray-100 dark:divide-gray-100 text-sm relative"></tbody>
+                            <tbody id="data-table-body" class="bg-white dark:bg-gray-900 divide-y divide-gray-100 dark:divide-gray-100 text-sm"></tbody>
                         </table>
                     </div>
-                    <div class="mt-4 flex justify-end gap-2" id="paginationControls">
+                    <div class="mt-4 flex justify-end gap-2">
                         <button id="btnPrev" class="px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg text-sm hover:bg-gray-50 dark:hover:bg-gray-800 dark:text-white">Previous</button>
                         <span id="pageIndicator" class="px-4 py-2 text-sm font-medium dark:text-white flex items-center">Page 1</span>
                         <button id="btnNext" class="px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg text-sm hover:bg-gray-50 dark:hover:bg-gray-800 dark:text-white">Next</button>

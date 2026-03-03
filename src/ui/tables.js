@@ -103,12 +103,18 @@ export function filterQueueTable() {
     const table = document.getElementById('result-body');
     if (!table) return;
     
-    const tr = table.getElementsByTagName('tr');
+    const trs = Array.from(table.getElementsByTagName('tr'));
     const currentQueueFilter = appState.currentQueueFilter || 'all';
 
-    for (let i = 0; i < tr.length; i++) {
-        const tdName = tr[i].getElementsByTagName("td")[1]; 
-        const tdStatus = tr[i].getElementsByTagName("td")[2]; 
+    // 1. Filter baris dan tandai index original
+    trs.forEach((tr, index) => {
+        // Simpan index awal jika belum ada agar bisa di-reset urutannya
+        if (!tr.hasAttribute('data-orig-idx')) {
+            tr.setAttribute('data-orig-idx', index);
+        }
+
+        const tdName = tr.getElementsByTagName("td")[1]; 
+        const tdStatus = tr.getElementsByTagName("td")[2]; 
         
         if (tdName && tdStatus) {
             const txtValue = tdName.textContent || tdName.innerText;
@@ -124,14 +130,35 @@ export function filterQueueTable() {
             }
 
             if (matchesSearch && matchesFilter) {
-                tr[i].style.display = "";
-                tr[i].classList.add("animate-fade-in");
+                tr.style.display = "";
+                tr.classList.add("animate-fade-in");
             } else {
-                tr[i].style.display = "none";
-                tr[i].classList.remove("animate-fade-in");
+                tr.style.display = "none";
+                tr.classList.remove("animate-fade-in");
             }
         }       
-    }
+    });
+
+    // 2. Sorting baris berdasarkan filter aktif
+    trs.sort((a, b) => {
+        if (currentQueueFilter === 'fail') {
+            const errA = parseInt(a.getAttribute('data-error-count') || '0', 10);
+            const errB = parseInt(b.getAttribute('data-error-count') || '0', 10);
+            if (errB !== errA) return errB - errA; // Descending (Terbanyak di atas)
+        } else if (currentQueueFilter === 'warning') {
+            const warnA = parseInt(a.getAttribute('data-warn-count') || '0', 10);
+            const warnB = parseInt(b.getAttribute('data-warn-count') || '0', 10);
+            if (warnB !== warnA) return warnB - warnA; // Descending (Terbanyak di atas)
+        }
+        
+        // Default: Sortir berdasarkan index original (All/Pass)
+        const origA = parseInt(a.getAttribute('data-orig-idx') || '0', 10);
+        const origB = parseInt(b.getAttribute('data-orig-idx') || '0', 10);
+        return origA - origB;
+    });
+
+    // 3. Masukkan kembali ke dalam tbody agar DOM ter-update sesuai urutan
+    trs.forEach(tr => table.appendChild(tr));
 }
 
 // --- LOGIKA TABEL MODAL (VISUALIZER) ---

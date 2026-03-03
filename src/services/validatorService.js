@@ -55,16 +55,28 @@ export function updateRowStatusUI(rowId, item) {
     const statusCell = row.cells[2];
     const actionCell = row.cells[5];
 
+    // Ekstraksi jumlah error dan warning
+    const errCount = item.errors ? item.errors.length : 0;
+    const warnCount = item.warnings ? item.warnings.length : 0;
+
+    // Set data attribute di elemen row untuk digunakan saat sorting di tables.js
+    row.setAttribute('data-error-count', errCount);
+    row.setAttribute('data-warn-count', warnCount);
+
     let statusClass = "";
+    let statusText = item.status;
+
     if (item.status === 'PASS') {
         statusClass = "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300";
     } else if (item.status === 'WARNING') {
         statusClass = "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300";
+        if (warnCount > 0) statusText += ` (${warnCount} Warns)`;
     } else {
         statusClass = "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300";
+        if (errCount > 0) statusText += ` (${errCount} Errors)`;
     }
     
-    let statusHtml = `<span class="${statusClass} py-1 px-3 rounded-md text-xs font-bold uppercase tracking-wider">${item.status}</span>`;
+    let statusHtml = `<span class="${statusClass} py-1 px-3 rounded-md text-xs font-bold uppercase tracking-wider">${statusText}</span>`;
     if (item.isManuallyOverridden) {
         statusHtml += `<div class="text-[9px] text-gray-500 mt-1"><i class="fa-solid fa-gavel"></i> Manual</div>`;
     }
@@ -115,6 +127,9 @@ export function handleFiles(files) {
         const tr = document.createElement('tr');
         tr.id = fileId;
         tr.className = "hover:bg-gray-50 dark:hover:bg-gray-800/50 transition border-b border-gray-50 dark:border-gray-800";
+        // Setup initial default attributes untuk keamanan
+        tr.setAttribute('data-error-count', 0);
+        tr.setAttribute('data-warn-count', 0);
         
         tr.innerHTML = `
             <td class="py-4 px-6 text-sm text-gray-400 font-mono">${tbody.children.length + 1}</td>

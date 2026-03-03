@@ -350,7 +350,8 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
                     const groupKey = match[1] + match[2]; 
                     const numVal = parseInt(match[3], 10);
                     if (!r17MaterialGroups[groupKey]) r17MaterialGroups[groupKey] = [];
-                    r17MaterialGroups[groupKey].push({ num: numVal, row: r._rowIndex, strno: strno });
+                    // Menambahkan code aset ('OC', 'JC', dll) ke dalam array
+                    r17MaterialGroups[groupKey].push({ num: numVal, row: r._rowIndex, strno: strno, code: match[2] });
                 }
             }
 
@@ -397,9 +398,18 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
         Object.keys(r17MaterialGroups).forEach(key => {
             const items = r17MaterialGroups[key].sort((a,b) => a.num - b.num);
             if (items.length > 0) {
-                if (items[0].num !== 1) {
-                    errors.push({ Rule: "R17_SEQUENTIAL_START", Row: items[0].row, Message: `Urutan aset '${key}' dimulai dari nomor ${items[0].num}, seharusnya 01.` });
+                const assetCode = items[0].code; // Mengambil kode dari item pertama (e.g., 'OC', 'JC')
+                const isOC = assetCode === 'OC';
+                
+                // Jika OC, diizinkan mulai dari 00 atau 01. Jika kode selain OC, wajib mulai dari 01.
+                if ((isOC && items[0].num !== 0 && items[0].num !== 1) || (!isOC && items[0].num !== 1)) {
+                    const expected = isOC ? "00 atau 01" : "01";
+                    errors.push({ Rule: "R17_SEQUENTIAL_START", Row: items[0].row, Message: `Urutan aset '${key}' dimulai dari nomor ${items[0].num}, seharusnya ${expected}.` });
+                } else if (isOC && items[0].num === 0) {
+                    // Peringatan agar user menyadari bahwa OC dimulai dari 00 (Kemungkinan ODC Telkom)
+                    warnings.push({ Rule: "R17_OC_START_00", Row: items[0].row, Message: `Peringatan: Aset '${key}' dimulai dari 00. Pastikan ini adalah ODC milik Telkom atau sesuai kondisi lapangan.` });
                 }
+                
                 for (let k = 1; k < items.length; k++) {
                     const diff = items[k].num - items[k-1].num;
                     if (diff > 1) {

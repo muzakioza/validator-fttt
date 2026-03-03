@@ -171,6 +171,24 @@ function exposeAppActions() {
 
 // --- FUNGSI MODAL VISUALIZER (LOGIKA PENGHUBUNG) ---
 
+// Fungsi Helper untuk Navigasi Sesuai Filter
+function findNextValidIndex(startIndex, direction) {
+    const keys = appState.processedKeys;
+    const filter = appState.currentQueueFilter || 'all';
+    
+    let i = startIndex + direction;
+    while (i >= 0 && i < keys.length) {
+        const fileKey = keys[i];
+        const item = appState.processed[fileKey];
+        
+        if (filter === 'all' || item.status.toLowerCase().includes(filter.toLowerCase())) {
+            return i;
+        }
+        i += direction;
+    }
+    return -1; // Tidak ketemu
+}
+
 function openVisualizer(fileName) {
     const item = appState.processed[fileName];
     if (!item) return;
@@ -207,18 +225,21 @@ function openVisualizer(fileName) {
         }
     }
 
-    // Navigasi Prev/Next
+    // Navigasi Prev/Next Sesuai Filter
     const btnPrev = document.getElementById('btnModalPrev');
     const btnNext = document.getElementById('btnModalNext');
     if(btnPrev && btnNext) {
-        btnPrev.disabled = appState.currentFileIndex <= 0;
-        btnNext.disabled = appState.currentFileIndex >= appState.processedKeys.length - 1;
+        const prevIdx = findNextValidIndex(appState.currentFileIndex, -1);
+        const nextIdx = findNextValidIndex(appState.currentFileIndex, 1);
+
+        btnPrev.disabled = prevIdx === -1;
+        btnNext.disabled = nextIdx === -1;
         
         btnPrev.onclick = () => {
-            if(appState.currentFileIndex > 0) openVisualizer(appState.processedKeys[appState.currentFileIndex - 1]);
+            if(prevIdx !== -1) openVisualizer(appState.processedKeys[prevIdx]);
         };
         btnNext.onclick = () => {
-            if(appState.currentFileIndex < appState.processedKeys.length - 1) openVisualizer(appState.processedKeys[appState.currentFileIndex + 1]);
+            if(nextIdx !== -1) openVisualizer(appState.processedKeys[nextIdx]);
         };
     }
 
@@ -280,9 +301,9 @@ function setupKeyboardShortcuts() {
             }
 
             switch(e.key.toLowerCase()) {
-                case 'arrowleft':
+                case 'q':
                     document.getElementById('btnModalPrev')?.click(); break;
-                case 'arrowright':
+                case 'e':
                     document.getElementById('btnModalNext')?.click(); break;
                 case 'escape':
                     document.getElementById('btnCloseModal')?.click(); break;

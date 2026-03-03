@@ -370,6 +370,22 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
                 }
             }
 
+            // --- R21 (Segment Naming) ---
+            if (len === 21) {
+                const pltxtUpper = pltxt.toUpperCase();
+                const allowedKeywords = ["OTB", "ODP", "ODC", "CLOSURE", "KABEL"];
+                const hasUnset = pltxtUpper.includes("UNSET");
+                const hasAllowedKeyword = allowedKeywords.some(kw => pltxtUpper.includes(kw));
+
+                if (hasUnset || !hasAllowedKeyword) {
+                    errors.push({ 
+                        Rule: "R21_SEGMENT_NAMING", 
+                        Row: r._rowIndex, 
+                        Message: `Nama segmen '${pltxt}' tidak valid. Segmen tidak boleh mengandung 'UNSET' dan harus memuat minimal salah satu dari: OTB/ODP/ODC/CLOSURE/KABEL.` 
+                    });
+                }
+            }
+
             // --- Basic Rules (R5, R9, R7) ---
             if (!rule5_Allowed.includes(len)) {
                 errors.push({ Rule: "R5_LENGTH", Row: r._rowIndex, Message: `Panjang ${len} tidak valid. STRNO: ${strno}` });

@@ -500,56 +500,197 @@
 
     <!-- MODALS -->
     <!-- 1. Guide Modal -->
-    <div id="guideModal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4 transition-opacity">
-        <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-2xl w-full p-8 relative border border-gray-100 dark:border-gray-800">
-            <button id="btnCloseGuide" class="absolute top-6 right-6 text-gray-400 hover:text-slate-900 dark:hover:text-white transition">
-                <i class="fa-solid fa-xmark text-xl"></i>
-            </button>
-            <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-6">User Guide <span class="text-mitratel-red">v4.32</span></h2>
-            <div class="space-y-4 text-sm text-slate-600 dark:text-gray-300 overflow-y-auto max-h-[60vh] pr-2">
-                 <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
-                    <h3 class="font-bold text-slate-900 dark:text-white mb-2"><i class="fa-solid fa-keyboard text-mitratel-red mr-2"></i>New: Keyboard Shortcuts</h3>
-                    <ul class="list-disc pl-5 mt-2 space-y-1 text-xs">
-                        <li><span class="bg-gray-200 dark:bg-gray-700 px-1 rounded font-mono">← / →</span> : Navigate between files in visualizer.</li>
-                        <li><span class="bg-gray-200 dark:bg-gray-700 px-1 rounded font-mono">1-4</span> : Switch Tabs (Viz, Display, Data, Log).</li>
-                        <li><span class="bg-gray-200 dark:bg-gray-700 px-1 rounded font-mono">W/A/S/D</span> : Pan Topology View.</li>
-                        <li><span class="bg-gray-200 dark:bg-gray-700 px-1 rounded font-mono">+ / -</span> : Zoom In/Out.</li>
-                        <li><span class="bg-gray-200 dark:bg-gray-700 px-1 rounded font-mono">F</span> : Force Status Toggle (Fail <-> Pass).</li>
-                        <li><span class="bg-gray-200 dark:bg-gray-700 px-1 rounded font-mono">V</span> : Verify Structure.</li>
-                        <li><span class="bg-gray-200 dark:bg-gray-700 px-1 rounded font-mono">Esc</span> : Close visualizer.</li>
-                    </ul>
+    <div id="guideModal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm hidden z-[100] flex items-center justify-center p-4 transition-opacity">
+        <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-4xl w-full flex flex-col max-h-[90vh] overflow-hidden border border-gray-100 dark:border-gray-800 relative">
+            
+            <!-- Header Modal -->
+            <div class="flex justify-between items-center p-6 border-b border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
+                        <i class="fa-solid fa-book-open text-mitratel-red"></i> Interactive Guide
+                    </h2>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Panduan lengkap penggunaan SAP Migration Suite <span class="text-mitratel-red font-semibold">v4.32</span></p>
                 </div>
-                 <div class="p-4 bg-orange-50 dark:bg-orange-900/10 rounded-xl mt-4 border border-orange-100 dark:border-orange-800">
-                    <h3 class="font-bold text-slate-900 dark:text-white mb-2"><i class="fa-solid fa-star text-orange-500 mr-2"></i>New Rules (v4.32)</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                        <div>
-                            <strong class="text-red-600 dark:text-red-400">R16: Anti-Split (FAIL/WARN)</strong>
-                            <p class="mt-1">Project ID dalam satu segmen tidak boleh terputus. Jika diselingi core kosong = FAIL. Jika diselingi project lain = WARNING.</p>
+                <button id="btnCloseGuide" class="w-8 h-8 rounded-full bg-gray-200 dark:bg-gray-700 hover:bg-red-100 dark:hover:bg-red-900/30 text-gray-500 hover:text-red-500 transition flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Tab Navigation di dalam Guide -->
+            <div class="flex px-6 pt-4 space-x-2 overflow-x-auto bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800">
+                <button class="guide-tab-btn active px-4 py-2 text-sm font-bold rounded-t-lg border-b-2 border-mitratel-red text-mitratel-red bg-red-50 dark:bg-red-900/10 transition-colors whitespace-nowrap" data-target="guide-quick">
+                    <i class="fa-solid fa-bolt mr-2"></i>Quick Start & Rules
+                </button>
+                <button class="guide-tab-btn px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-gray-500 hover:text-slate-800 hover:bg-gray-50 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-800 transition-colors whitespace-nowrap" data-target="guide-validator">
+                    <i class="fa-solid fa-shield-halved mr-2"></i>Validator
+                </button>
+                <button class="guide-tab-btn px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-gray-500 hover:text-slate-800 hover:bg-gray-50 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-800 transition-colors whitespace-nowrap" data-target="guide-batcher">
+                    <i class="fa-solid fa-folder-tree mr-2"></i>Batcher
+                </button>
+                <button class="guide-tab-btn px-4 py-2 text-sm font-medium rounded-t-lg border-b-2 border-transparent text-gray-500 hover:text-slate-800 hover:bg-gray-50 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-800 transition-colors whitespace-nowrap" data-target="guide-converter">
+                    <i class="fa-solid fa-shuffle mr-2"></i>Converter
+                </button>
+            </div>
+
+            <!-- Content Area -->
+            <div class="p-6 overflow-y-auto flex-1 bg-white dark:bg-gray-900 scroll-smooth">
+                
+                <!-- TAB: QUICK START & RULES (Konten Original Dipertahankan) -->
+                <div id="guide-quick" class="guide-content block space-y-6 animate-fade-in">
+                    <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700">
+                        <h3 class="font-bold text-slate-900 dark:text-white mb-3 flex items-center"><i class="fa-solid fa-keyboard text-mitratel-red text-lg mr-2"></i> Keyboard Shortcuts</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-600 dark:text-gray-300">
+                            <div class="flex items-center gap-2"><span class="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 px-1.5 py-0.5 rounded font-mono shadow-sm">← / →</span> Navigate files in visualizer</div>
+                            <div class="flex items-center gap-2"><span class="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 px-1.5 py-0.5 rounded font-mono shadow-sm">1-4</span> Switch Tabs (Viz, Display, Data, Log)</div>
+                            <div class="flex items-center gap-2"><span class="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 px-1.5 py-0.5 rounded font-mono shadow-sm">W/A/S/D</span> Pan Topology View</div>
+                            <div class="flex items-center gap-2"><span class="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 px-1.5 py-0.5 rounded font-mono shadow-sm">+ / -</span> Zoom In/Out</div>
+                            <div class="flex items-center gap-2"><span class="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 px-1.5 py-0.5 rounded font-mono shadow-sm">F</span> Force Status Toggle</div>
+                            <div class="flex items-center gap-2"><span class="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 px-1.5 py-0.5 rounded font-mono shadow-sm">V</span> Verify Structure</div>
+                            <div class="flex items-center gap-2"><span class="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 px-1.5 py-0.5 rounded font-mono shadow-sm">Esc</span> Close visualizer</div>
                         </div>
-                        <div>
-                            <strong class="text-red-600 dark:text-red-400">R17: Sequential (FAIL)</strong>
-                            <p class="mt-1">Urutan aset anak (JC01, KU01) harus mulai dari 01 dan tidak boleh ada gap.</p>
+                    </div>
+                    
+                    <div class="p-4 bg-orange-50 dark:bg-orange-900/10 rounded-xl border border-orange-100 dark:border-orange-800">
+                        <h3 class="font-bold text-slate-900 dark:text-white mb-4 flex items-center"><i class="fa-solid fa-star text-orange-500 text-lg mr-2"></i> Validation Rules (v4.32)</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-700 dark:text-gray-300">
+                            <div class="bg-white dark:bg-gray-800/50 p-3 rounded-lg border border-orange-100 dark:border-orange-900/30">
+                                <strong class="text-red-600 dark:text-red-400 block mb-1">R16: Anti-Split (FAIL/WARN)</strong>
+                                <p>Project ID dalam satu segmen tidak boleh terputus. Jika diselingi core kosong = FAIL. Jika diselingi project lain = WARNING.</p>
+                            </div>
+                            <div class="bg-white dark:bg-gray-800/50 p-3 rounded-lg border border-orange-100 dark:border-orange-900/30">
+                                <strong class="text-red-600 dark:text-red-400 block mb-1">R17: Sequential (FAIL)</strong>
+                                <p>Urutan aset anak (JC01, KU01) harus mulai dari 01 dan tidak boleh ada gap.</p>
+                            </div>
+                            <div class="bg-white dark:bg-gray-800/50 p-3 rounded-lg border border-orange-100 dark:border-orange-900/30">
+                                <strong class="text-orange-600 dark:text-orange-400 block mb-1">R18: High Occupancy (WARN)</strong>
+                                <p>Peringatan jika satu PID menggunakan lebih dari 4 core dalam satu segmen.</p>
+                            </div>
+                            <div class="bg-white dark:bg-gray-800/50 p-3 rounded-lg border border-orange-100 dark:border-orange-900/30">
+                                <strong class="text-orange-600 dark:text-orange-400 block mb-1">R19: Connectivity (WARN)</strong>
+                                <p>Peringatan konektivitas pada Segmen (STRNO 21). End-Point segmen atas seharusnya sama dengan Start-Point segmen bawah.</p>
+                            </div>
+                            <div class="bg-white dark:bg-gray-800/50 p-3 rounded-lg border border-orange-100 dark:border-orange-900/30 col-span-1 md:col-span-2">
+                                <strong class="text-orange-600 dark:text-orange-400 block mb-1">R20: Display Ring Chain (WARN)</strong>
+                                <p>Check konektivitas pada sheet display_ring. Baris ke-2 (Input) harus sama persis dengan Baris ke-1 (Output) sebelumnya.</p>
+                            </div>
                         </div>
-                        <div>
-                            <strong class="text-orange-600 dark:text-orange-400">R18: High Occupancy (WARN)</strong>
-                            <p class="mt-1">Peringatan jika satu PID menggunakan lebih dari 4 core dalam satu segmen.</p>
-                        </div>
-                         <div>
-                            <strong class="text-orange-600 dark:text-orange-400">R19: Connectivity (WARN)</strong>
-                            <p class="mt-1">Peringatan konektivitas (Daisy-Chain) pada Segmen (STRNO 21). End-Point segmen atas seharusnya sama dengan Start-Point segmen bawah.</p>
-                        </div>
-                         <div>
-                            <strong class="text-orange-600 dark:text-orange-400">R20: Display Ring Chain (WARN)</strong>
-                            <p class="mt-1">Check konektivitas pada sheet display_ring. Baris ke-2 (Input) harus sama persis dengan Baris ke-1 (Output) sebelumnya.</p>
+                    </div>
+
+                    <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700">
+                        <h3 class="font-bold text-slate-900 dark:text-white mb-2 flex items-center"><i class="fa-solid fa-anchor text-mitratel-red mr-2"></i>Rule 13, 14 & 15 (Anchor PID)</h3>
+                        <div class="space-y-2 text-xs text-slate-600 dark:text-gray-300">
+                            <p><strong>R13:</strong> Anchor PID (dari nama file) harus muncul setidaknya sekali di file.</p>
+                            <p><strong>R14:</strong> Anchor PID harus ditemukan di <strong>Segmen Pertama</strong>.</p>
+                            <p><strong>R15:</strong> Anchor PID harus ditemukan di <strong>SEMUA Segmen</strong> yang ada dalam file.</p>
                         </div>
                     </div>
                 </div>
-                <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-xl mt-4">
-                    <h3 class="font-bold text-slate-900 dark:text-white mb-2"><i class="fa-solid fa-anchor text-mitratel-red mr-2"></i>Rule 13, 14 & 15 (Anchor PID)</h3>
-                    <p class="mt-2 text-xs"><strong>R13:</strong> Anchor PID (dari nama file) harus muncul setidaknya sekali di file.</p>
-                    <p class="mt-1 text-xs"><strong>R14:</strong> Anchor PID harus ditemukan di <strong>Segmen Pertama</strong>.</p>
-                    <p class="mt-1 text-xs"><strong>R15:</strong> Anchor PID harus ditemukan di <strong>SEMUA Segmen</strong> yang ada dalam file.</p>
+
+                <!-- TAB: VALIDATOR GUIDE -->
+                <div id="guide-validator" class="guide-content hidden space-y-6 animate-fade-in">
+                    <div class="flex items-start gap-4 p-5 bg-blue-50 dark:bg-blue-900/10 rounded-xl border border-blue-100 dark:border-blue-900/30">
+                        <div class="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0 text-xl">
+                            <i class="fa-solid fa-file-shield"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900 dark:text-white text-base">Validator Module</h3>
+                            <p class="text-sm text-slate-600 dark:text-gray-300 mt-1">Modul utama untuk memvalidasi file Excel (.xlsx) FTTT terhadap Master Rules Mitratel sebelum diunggah ke SAP.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <div class="border-l-4 border-mitratel-red pl-4">
+                                <h4 class="font-bold text-slate-800 dark:text-white text-sm">1. Drag & Drop Files</h4>
+                                <p class="text-xs text-slate-500 dark:text-gray-400 mt-1">Tarik satu atau puluhan file Excel sekaligus ke dalam kotak "Drop Zone". File akan masuk ke antrean (Queue) siap diproses.</p>
+                            </div>
+                            <div class="border-l-4 border-mitratel-red pl-4">
+                                <h4 class="font-bold text-slate-800 dark:text-white text-sm">2. Smart Validation</h4>
+                                <p class="text-xs text-slate-500 dark:text-gray-400 mt-1">Klik <span class="font-semibold text-mitratel-red">Start Validation</span>. Sistem akan membaca Sheet <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">below_ring</code> & <code class="bg-gray-100 dark:bg-gray-800 px-1 rounded">display_ring</code> dan menghasilkan status PASS, WARNING, atau FAIL.</p>
+                            </div>
+                            <div class="border-l-4 border-mitratel-red pl-4">
+                                <h4 class="font-bold text-slate-800 dark:text-white text-sm">3. Visualizer & Edit Mode</h4>
+                                <p class="text-xs text-slate-500 dark:text-gray-400 mt-1">Klik ikon <i class="fa-solid fa-eye text-slate-400 mx-1"></i> pada file untuk melihat Topologi Kabel. Gunakan tombol <span class="bg-blue-50 text-blue-600 px-1 rounded font-semibold text-[10px] border border-blue-200"><i class="fa-solid fa-pen-to-square"></i> Edit Mode</span> untuk memperbaiki typo secara langsung dan drag-and-drop baris tabel, lalu klik Re-Validate!</p>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-gray-800 p-5 rounded-xl border border-gray-100 dark:border-gray-700">
+                            <h4 class="font-bold text-slate-800 dark:text-white text-sm mb-3">Export Options</h4>
+                            <ul class="space-y-3 text-xs text-slate-600 dark:text-gray-300">
+                                <li class="flex gap-2"><i class="fa-solid fa-table text-slate-400 mt-0.5"></i> <span><strong>Summary Report:</strong> Unduh file Excel berisi rekapan status seluruh file yang divalidasi.</span></li>
+                                <li class="flex gap-2"><i class="fa-solid fa-download text-mitratel-red mt-0.5"></i> <span><strong>Download Batch:</strong> Unduh hasil validasi (beserta log error di sheet terpisah) untuk file PASS atau FAIL.</span></li>
+                                <li class="flex gap-2"><i class="fa-solid fa-file-code text-emerald-500 mt-0.5"></i> <span><strong>SAP TXT Export:</strong> Convert file PASS menjadi format <code class="font-mono">.txt</code> (Tab-delimited) yang siap di-upload ke sistem SAP. Anda juga bisa me-Merge (menggabungkan) semua file PASS menjadi 1 file TXT.</span></li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
+
+                <!-- TAB: BATCHER GUIDE -->
+                <div id="guide-batcher" class="guide-content hidden space-y-6 animate-fade-in">
+                    <div class="flex items-start gap-4 p-5 bg-purple-50 dark:bg-purple-900/10 rounded-xl border border-purple-100 dark:border-purple-900/30">
+                        <div class="w-10 h-10 rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400 flex items-center justify-center flex-shrink-0 text-xl">
+                            <i class="fa-solid fa-folder-tree"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900 dark:text-white text-base">Smart Batch Manager</h3>
+                            <p class="text-sm text-slate-600 dark:text-gray-300 mt-1">Gunakan alat ini jika Anda memiliki ratusan/ribuan file Excel di satu folder besar, tapi hanya ingin memvalidasi PID tertentu berdasarkan Master List.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 relative overflow-hidden">
+                            <div class="absolute -right-4 -bottom-4 text-gray-200 dark:text-gray-700 text-6xl opacity-50"><i class="fa-solid fa-list-ol"></i></div>
+                            <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm mb-3 relative z-10">1</div>
+                            <h4 class="font-bold text-slate-800 dark:text-white text-sm mb-2 relative z-10">Upload Master List</h4>
+                            <p class="text-xs text-slate-500 dark:text-gray-400 relative z-10">Siapkan file CSV atau Excel yang berisi daftar PID/Nama File target pada <strong>kolom pertama</strong>. Upload file tersebut ke sistem.</p>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 relative overflow-hidden">
+                            <div class="absolute -right-4 -bottom-4 text-gray-200 dark:text-gray-700 text-6xl opacity-50"><i class="fa-solid fa-folder-open"></i></div>
+                            <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm mb-3 relative z-10">2</div>
+                            <h4 class="font-bold text-slate-800 dark:text-white text-sm mb-2 relative z-10">Select Source Folder</h4>
+                            <p class="text-xs text-slate-500 dark:text-gray-400 relative z-10">Pilih folder ("Select Folder" di PC Anda) yang berisi tumpukan file Excel mentah. Sistem akan meng-index nama file dengan super cepat.</p>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 relative overflow-hidden">
+                            <div class="absolute -right-4 -bottom-4 text-gray-200 dark:text-gray-700 text-6xl opacity-50"><i class="fa-solid fa-gears"></i></div>
+                            <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-sm mb-3 relative z-10">3</div>
+                            <h4 class="font-bold text-slate-800 dark:text-white text-sm mb-2 relative z-10">Run Matcher</h4>
+                            <p class="text-xs text-slate-500 dark:text-gray-400 relative z-10">Klik tombol Matcher. Sistem akan mencari kecocokan file. Anda bisa melihat file mana yang <strong>Missing</strong>, atau langsung mengirim file yang cocok ke antrean Validator.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB: CONVERTER GUIDE -->
+                <div id="guide-converter" class="guide-content hidden space-y-6 animate-fade-in">
+                    <div class="flex items-start gap-4 p-5 bg-emerald-50 dark:bg-emerald-900/10 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
+                        <div class="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 text-xl">
+                            <i class="fa-solid fa-shuffle"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900 dark:text-white text-base">Universal Converter</h3>
+                            <p class="text-sm text-slate-600 dark:text-gray-300 mt-1">Alat utilitas untuk menggabungkan (Merge) banyak file Excel/TXT menjadi satu, atau mengekstrak format Excel ke format TXT (Tab-Delimited) secara masif.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-gray-50 dark:bg-gray-800 p-5 rounded-xl border border-gray-100 dark:border-gray-700">
+                            <h4 class="font-bold text-slate-800 dark:text-white text-sm mb-4"><i class="fa-solid fa-object-group text-mitratel-red mr-2"></i>Mode: Merge (Gabungkan)</h4>
+                            <p class="text-xs text-slate-600 dark:text-gray-400 mb-4">Gunakan mode ini jika Anda ingin menyatukan puluhan file terpisah menjadi satu dokumen panjang.</p>
+                            <ul class="space-y-2 text-xs text-slate-600 dark:text-gray-300">
+                                <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i>Header (baris pertama) hanya akan diambil dari file pertama.</li>
+                                <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i>Mendukung penamaan output kustom.</li>
+                                <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i>Otomatis menghapus jeda/karakter Enter yang merusak tabel.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-gray-800 p-5 rounded-xl border border-gray-100 dark:border-gray-700">
+                            <h4 class="font-bold text-slate-800 dark:text-white text-sm mb-4"><i class="fa-solid fa-file-export text-blue-500 mr-2"></i>Mode: Separate (Pisahkan)</h4>
+                            <p class="text-xs text-slate-600 dark:text-gray-400 mb-4">Gunakan mode ini untuk mengonversi puluhan file Excel ke dalam format <code class="font-mono">.txt</code> (SAP Ready) tanpa perlu repot membuka file satu per satu.</p>
+                            <ul class="space-y-2 text-xs text-slate-600 dark:text-gray-300">
+                                <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i>Setiap file Excel akan dikonversi menjadi TXT terpisah.</li>
+                                <li><i class="fa-solid fa-check text-emerald-500 mr-2"></i>Nama output TXT otomatis mengikuti nama file original.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
             </div>
         </div>
     </div>

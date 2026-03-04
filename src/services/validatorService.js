@@ -475,10 +475,12 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
                 const currEndPoint = currParts[currParts.length - 1];
                 const nextStartPoint = nextParts[0];
                 if (currEndPoint !== nextStartPoint) {
-                    warnings.push({ Rule: "R19_CONNECTIVITY", Row: curr._rowIndex, Message: `Connectivity Terputus: End-Point '${currEndPoint}' pada segmen '${curr.PLTXT}' tidak menyambung dengan Start-Point '${nextStartPoint}' pada segmen '${next.PLTXT}' di baris bawahnya.` });
+                    // DIUBAH MENJADI ERROR SESUAI INSTRUKSI
+                    errors.push({ Rule: "R19_CONNECTIVITY", Row: curr._rowIndex, Message: `Connectivity Terputus: End-Point '${currEndPoint}' pada segmen '${curr.PLTXT}' tidak menyambung dengan Start-Point '${nextStartPoint}' pada segmen '${next.PLTXT}' di baris bawahnya.` });
                 }
             } else if (currTxt === "" || nextTxt === "") {
-                 warnings.push({ Rule: "R19_CONNECTIVITY", Row: curr._rowIndex, Message: `Connectivity Terputus: Terdapat kolom PLTXT (Segmen) yang kosong.` });
+                 // DIUBAH MENJADI ERROR SESUAI INSTRUKSI
+                 errors.push({ Rule: "R19_CONNECTIVITY", Row: curr._rowIndex, Message: `Connectivity Terputus: Terdapat kolom PLTXT (Segmen) yang kosong.` });
             }
         }
 
@@ -558,7 +560,8 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
                 const prevTo = String(displayData[i - 1]['LINK_TO_FUNCTIONAL_LOCATION_DESC'] || "").trim();
                 const currFrom = String(displayData[i]['LINK_FROM_FUNCTIONAL_LOCATION_DESC'] || "").trim();
                 if (prevTo !== currFrom) {
-                    warnings.push({ Rule: "R20_DISPLAY_CHAIN", Row: excelRow(i), Message: `Chain Break: 'LINK_FROM_DESC' (${currFrom}) tidak menyambung dari 'LINK_TO_DESC' baris sebelumnya (${prevTo}).` });
+                    // DIUBAH MENJADI ERROR SESUAI INSTRUKSI
+                    errors.push({ Rule: "R20_DISPLAY_CHAIN", Row: excelRow(i), Message: `Chain Break: 'LINK_FROM_DESC' (${currFrom}) tidak menyambung dari 'LINK_TO_DESC' baris sebelumnya (${prevTo}).` });
                 }
             }
         }

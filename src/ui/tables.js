@@ -264,8 +264,11 @@ export function renderErrorTable(errors) {
 
     errors.forEach(err => {
         const tr = document.createElement('tr');
-        // R19_CONNECTIVITY & R20_DISPLAY_CHAIN dihapus dari kondisi peringatan (warnings) agar di-render sebagai error
-        const isWarning = (err.Rule === "R18_HIGH_OCCUPANCY" || err.Rule === "R16_ANTI_SPLIT_WARN");
+        
+        // Pengecekan cerdas untuk menandai rule Warning menggunakan .includes("WARN")
+        // Akan mencakup R16_ANTI_SPLIT_WARN, R19_CONNECTIVITY_WARN, dan R22_ODP_WARNING.
+        const isWarning = err.Rule.includes("WARN") || err.Rule === "R18_HIGH_OCCUPANCY";
+        
         const rowClass = isWarning ? "hover:bg-orange-50 dark:hover:bg-orange-900/10" : "hover:bg-red-50 dark:hover:bg-red-900/10";
         const textClass = isWarning ? "text-orange-600 dark:text-orange-400" : "text-red-600 dark:text-red-400";
 
@@ -398,7 +401,7 @@ export function renderTablePage() {
         const isMatch = appState.targetPID && pltxt.includes(appState.targetPID);
         
         if (isMatch && !isEditMode) tr.classList.add('row-highlight');
-        else if (isMatch && isEditMode) tr.classList.add('bg-red-50/30', 'dark:bg-red-900/10'); // Highlight lebih soft di mode edit
+        else if (isMatch && isEditMode) tr.classList.add('bg-red-50/30', 'dark:bg-red-900/10'); 
         
         if (isEditMode) {
             tr.draggable = true;
@@ -430,24 +433,21 @@ export function renderTablePage() {
                     }
 
                     // 2. Modifikasi Array secara IN-PLACE. 
-                    // Ini penting agar referensi memori global (item.belowData) ikut berubah
                     appState.currentData.length = 0; 
                     appState.currentData.push(...remainingData);
 
-                    // 3. Cari posisi global (index) dari target drop di array yang sudah dikurangi tadi
+                    // 3. Cari posisi global (index) dari target drop di array yang sudah dikurangi
                     let targetGlobalIdx = appState.currentData.findIndex(item => item === targetObj);
 
                     if (targetGlobalIdx > -1) {
-                        // Jika arah drag ke Bawah (index awal lebih kecil dari index drop di UI)
+                        // Jika arah drag ke Bawah
                         if (dragSrcIndex < idx) {
-                            // Kita harus melewati target beserta seluruh "anak-anak" dari target tersebut
-                            // agar grup yang ditarik ditempatkan tepat SETELAH grup target
                             let lastChildIdx = targetGlobalIdx;
                             while (lastChildIdx + 1 < appState.currentData.length && 
                                    String(appState.currentData[lastChildIdx + 1].STRNO || "").startsWith(targetStrno)) {
                                 lastChildIdx++;
                             }
-                            targetGlobalIdx = lastChildIdx + 1; // Posisi insert setelah anak target terakhir
+                            targetGlobalIdx = lastChildIdx + 1; 
                         }
                         
                         // 4. Masukkan kembali grup data ke posisi barunya secara IN-PLACE
@@ -464,7 +464,6 @@ export function renderTablePage() {
             });
         }
 
-        // Helper string
         let tdDrag = isEditMode ? `<td class="py-2 px-2 border-b border-gray-50 dark:border-gray-800 text-center drag-handle select-none"><i class="fa-solid fa-grip-lines"></i></td>` : '';
         const buildCell = (val, key, extClass = "") => {
             return `<td class="py-2 px-6 border-b border-gray-50 dark:border-gray-800 text-sm ${extClass}" ${isEditMode ? `contenteditable="true" data-key="${key}"` : ''}>${val || '-'}</td>`;
@@ -489,7 +488,7 @@ export function renderTablePage() {
                     if (row[key] !== newVal) {
                         row[key] = newVal;
                         if (key === 'STRNO') {
-                            row.STRNO_LENGTH = newVal.length; // Otomatis perbarui STRNO_LENGTH jika diubah
+                            row.STRNO_LENGTH = newVal.length; 
                         }
                     }
                 });
@@ -502,7 +501,6 @@ export function renderTablePage() {
 
 // Inisialisasi event listener untuk elemen-elemen UI tabel
 export function initTableEvents() {
-    // Queue filter events
     ['all', 'pass', 'warning', 'fail'].forEach(status => {
         const btn = document.getElementById(`filter-btn-${status}`);
         if(btn) btn.addEventListener('click', () => setQueueFilter(status));
@@ -511,7 +509,6 @@ export function initTableEvents() {
     const queueSearch = document.getElementById('queueSearch');
     if(queueSearch) queueSearch.addEventListener('keyup', filterQueueTable);
 
-    // Tenant data filter events
     ['all', '17', '21', '26', '30'].forEach(len => {
         const btn = document.getElementById(`len-btn-${len}`);
         if(btn) btn.addEventListener('click', () => setLenFilter(len));

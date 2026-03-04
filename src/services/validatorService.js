@@ -1,7 +1,7 @@
 /**
  * src/services/validatorService.js
- * Menangani antrean file, proses validasi Excel (SheetJS), dan pengecekan Rules (R5-R20).
- * Update: Ditambahkan pemisahan logika validasi untuk fitur Re-Validate Mode Edit.
+ * Menangani antrean file, proses validasi Excel (SheetJS), dan pengecekan Rules (R5-R22).
+ * Update: R19 Maks 2 (Warning), dan tambahan R22 (Node Type OTB/ODC/ODP).
  */
 
 import { appState, recalculateStats, clearValidatorState } from '../state/store.js';
@@ -271,7 +271,7 @@ async function processFile(file, rowId) {
     }
 }
 
-// --- LOGIKA VALIDASI MURNI (RULES R5 - R20) ---
+// --- LOGIKA VALIDASI MURNI (RULES R5 - R22) ---
 // Dipisahkan agar bisa dipakai untuk initial load maupun saat Re-Validate hasil editan
 
 async function executeValidation(fileName, anchorPid, belowData, displayData, rowId, isRevalidation = false) {
@@ -365,7 +365,6 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
                     const groupKey = match[1] + match[2]; 
                     const numVal = parseInt(match[3], 10);
                     if (!r17MaterialGroups[groupKey]) r17MaterialGroups[groupKey] = [];
-                    // Menambahkan code aset ('OC', 'JC', dll) ke dalam array
                     r17MaterialGroups[groupKey].push({ num: numVal, row: r._rowIndex, strno: strno, code: match[2] });
                 }
             }
@@ -429,15 +428,13 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
         Object.keys(r17MaterialGroups).forEach(key => {
             const items = r17MaterialGroups[key].sort((a,b) => a.num - b.num);
             if (items.length > 0) {
-                const assetCode = items[0].code; // Mengambil kode dari item pertama (e.g., 'OC', 'JC')
+                const assetCode = items[0].code; 
                 const isOC = assetCode === 'OC';
                 
-                // Jika OC, diizinkan mulai dari 00 atau 01. Jika kode selain OC, wajib mulai dari 01.
                 if ((isOC && items[0].num !== 0 && items[0].num !== 1) || (!isOC && items[0].num !== 1)) {
                     const expected = isOC ? "00 atau 01" : "01";
                     errors.push({ Rule: "R17_SEQUENTIAL_START", Row: items[0].row, Message: `Urutan aset '${key}' dimulai dari nomor ${items[0].num}, seharusnya ${expected}.` });
                 } else if (isOC && items[0].num === 0) {
-                    // Peringatan agar user menyadari bahwa OC dimulai dari 00 (Kemungkinan ODC Telkom)
                     warnings.push({ Rule: "R17_OC_START_00", Row: items[0].row, Message: `Peringatan: Aset '${key}' dimulai dari 00. Pastikan ini adalah ODC milik Telkom atau sesuai kondisi lapangan.` });
                 }
                 
@@ -460,8 +457,7 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
         });
 
         const segments = belowData.filter(r => r.STRNO_LENGTH === 21);
-        // Mempertahankan urutan index saat revalidation, bukan mensortir ulang berdasarkan text
-        // segments.sort((a,b) => String(a.STRNO||"").localeCompare(String(b.STRNO||"")));
+        let tempR19 = []; // Array sementara untuk menghitung jumlah rule 19
 
         for(let k=0; k < segments.length - 1; k++) {
             const curr = segments[k];
@@ -475,16 +471,29 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
                 const currEndPoint = currParts[currParts.length - 1];
                 const nextStartPoint = nextParts[0];
                 if (currEndPoint !== nextStartPoint) {
-                    errors.push({
+                    tempR19.push({
                         Rule: "R19_CONNECTIVITY",
                         Row: curr._rowIndex,
                         Message: `Putus Konektivitas Segmen: '${curr.PLTXT}' (${curr.STRNO}) tidak memiliki titik simpul yang sama dengan segmen berikutnya '${next.PLTXT}' (${next.STRNO}).`
                     });
                 }
             } else if (currTxt === "" || nextTxt === "") {
-                 // DIUBAH MENJADI ERROR SESUAI INSTRUKSI
-                 errors.push({ Rule: "R19_CONNECTIVITY", Row: curr._rowIndex, Message: `Connectivity Terputus: Terdapat kolom PLTXT (Segmen) yang kosong.` });
+                 tempR19.push({ Rule: "R19_CONNECTIVITY", Row: curr._rowIndex, Message: `Connectivity Terputus: Terdapat kolom PLTXT (Segmen) yang kosong.` });
             }
+        }
+
+        // --- Logika R19 Maksimal 2 Toleransi ---
+        if (tempR19.length > 2) {
+            // Jika lebih dari 2, semuanya masuk kategori ERROR
+            errors.push(...tempR19);
+        } else if (tempR19.length > 0) {
+            // Jika <= 2, masuk kategori WARNING saja dengan remarks yang sesuai
+            const warnR19 = tempR19.map(e => ({
+                ...e,
+                Rule: "R19_CONNECTIVITY_WARN",
+                Message: `Peringatan (Maks 2 Toleransi): ${e.Message}`
+            }));
+            warnings.push(...warnR19);
         }
 
         if (segmentOrder.length > 0) {
@@ -512,6 +521,7 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
             errors.push({ Rule: "R13_ANCHOR_PID_MISSING", Row: "GLOBAL", Message: `Anchor PID '${anchorPid}' (dari Nama File) tidak ditemukan sama sekali pada data Core.` });
         }
 
+        // --- PENGECEKAN DISPLAY_RING (R10, R11, R20, R22) ---
         if (displayData.length) {
             let lastPidCounts = null; 
             let lastCableId = null;
@@ -563,9 +573,39 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
                 const prevTo = String(displayData[i - 1]['LINK_TO_FUNCTIONAL_LOCATION_DESC'] || "").trim();
                 const currFrom = String(displayData[i]['LINK_FROM_FUNCTIONAL_LOCATION_DESC'] || "").trim();
                 if (prevTo !== currFrom) {
-                    // DIUBAH MENJADI ERROR SESUAI INSTRUKSI
                     errors.push({ Rule: "R20_DISPLAY_CHAIN", Row: excelRow(i), Message: `Chain Break: 'LINK_FROM_DESC' (${currFrom}) tidak menyambung dari 'LINK_TO_DESC' baris sebelumnya (${prevTo}).` });
                 }
+            }
+
+            // --- Aturan R22 (Node Type Check untuk Baris Pertama & Terakhir) ---
+            const firstRow = displayData[0];
+            const lastRow = displayData[displayData.length - 1];
+            
+            const fromType = String(firstRow['FROM_OBJECT_NODE_TYPE'] || "").toUpperCase();
+            const toType = String(lastRow['TO_OBJECT_NODE_TYPE'] || "").toUpperCase();
+            
+            const validNodes = ["OTB", "ODC", "ODP"];
+            
+            let isFromODP = fromType.includes("ODP");
+            let isToODP = toType.includes("ODP");
+
+            // Cek NE (Baris Pertama)
+            if (!validNodes.some(n => fromType.includes(n))) {
+                errors.push({ Rule: "R22_NODE_TYPE", Row: excelRow(0), Message: `NE Node Type tidak valid: '${fromType}'. Seharusnya berupa OTB, ODC, atau ODP.` });
+            }
+            
+            // Cek FE (Baris Terakhir)
+            if (!validNodes.some(n => toType.includes(n))) {
+                errors.push({ Rule: "R22_NODE_TYPE", Row: excelRow(displayData.length - 1), Message: `FE Node Type tidak valid: '${toType}'. Seharusnya berupa OTB, ODC, atau ODP.` });
+            }
+
+            // Peringatan Khusus untuk ODP
+            if (isFromODP && isToODP) {
+                warnings.push({ Rule: "R22_ODP_WARNING", Row: "GLOBAL", Message: "Peringatan: ODP to ODP terdeteksi pada baris NE dan FE." });
+            } else if (isFromODP) {
+                warnings.push({ Rule: "R22_ODP_WARNING", Row: excelRow(0), Message: "Peringatan: Pada NE (baris pertama) digunakan ODP." });
+            } else if (isToODP) {
+                warnings.push({ Rule: "R22_ODP_WARNING", Row: excelRow(displayData.length - 1), Message: "Peringatan: Pada FE (baris terakhir) digunakan ODP." });
             }
         }
 

@@ -475,8 +475,11 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
                 const currEndPoint = currParts[currParts.length - 1];
                 const nextStartPoint = nextParts[0];
                 if (currEndPoint !== nextStartPoint) {
-                    // DIUBAH MENJADI ERROR SESUAI INSTRUKSI
-                    errors.push({ Rule: "R19_CONNECTIVITY", Row: curr._rowIndex, Message: `Connectivity Terputus: End-Point '${currEndPoint}' pada segmen '${curr.PLTXT}' tidak menyambung dengan Start-Point '${nextStartPoint}' pada segmen '${next.PLTXT}' di baris bawahnya.` });
+                    errors.push({
+                        Rule: "R19_CONNECTIVITY",
+                        Row: curr._rowIndex,
+                        Message: `Putus Konektivitas Segmen: '${curr.PLTXT}' (${curr.STRNO}) tidak memiliki titik simpul yang sama dengan segmen berikutnya '${next.PLTXT}' (${next.STRNO}).`
+                    });
                 }
             } else if (currTxt === "" || nextTxt === "") {
                  // DIUBAH MENJADI ERROR SESUAI INSTRUKSI

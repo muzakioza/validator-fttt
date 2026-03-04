@@ -264,7 +264,8 @@ export function renderErrorTable(errors) {
 
     errors.forEach(err => {
         const tr = document.createElement('tr');
-        const isWarning = (err.Rule === "R18_HIGH_OCCUPANCY" || err.Rule === "R20_DISPLAY_CHAIN" || err.Rule === "R16_ANTI_SPLIT_WARN" || err.Rule === "R19_CONNECTIVITY");
+        // R19_CONNECTIVITY & R20_DISPLAY_CHAIN dihapus dari kondisi peringatan (warnings) agar di-render sebagai error
+        const isWarning = (err.Rule === "R18_HIGH_OCCUPANCY" || err.Rule === "R16_ANTI_SPLIT_WARN");
         const rowClass = isWarning ? "hover:bg-orange-50 dark:hover:bg-orange-900/10" : "hover:bg-red-50 dark:hover:bg-red-900/10";
         const textClass = isWarning ? "text-orange-600 dark:text-orange-400" : "text-red-600 dark:text-red-400";
 

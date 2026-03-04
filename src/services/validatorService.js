@@ -1,7 +1,7 @@
 /**
  * src/services/validatorService.js
  * Menangani antrean file, proses validasi Excel (SheetJS), dan pengecekan Rules (R5-R22).
- * Update: R19 Maks 2 (Warning), dan tambahan R22 (Node Type OTB/ODC/ODP).
+ * Update: R19 Maks 2 (Warning), dan tambahan R22 (Node Type OTB/ODC/ODP dengan toleransi CLOSURE).
  */
 
 import { appState, recalculateStats, clearValidatorState } from '../state/store.js';
@@ -588,18 +588,53 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
             
             let isFromODP = fromType.includes("ODP");
             let isToODP = toType.includes("ODP");
-
-            // Cek NE (Baris Pertama)
-            if (!validNodes.some(n => fromType.includes(n))) {
-                errors.push({ Rule: "R22_NODE_TYPE", Row: excelRow(0), Message: `NE Node Type tidak valid: '${fromType}'. Seharusnya berupa OTB, ODC, atau ODP.` });
-            }
             
-            // Cek FE (Baris Terakhir)
-            if (!validNodes.some(n => toType.includes(n))) {
-                errors.push({ Rule: "R22_NODE_TYPE", Row: excelRow(displayData.length - 1), Message: `FE Node Type tidak valid: '${toType}'. Seharusnya berupa OTB, ODC, atau ODP.` });
+            let isFromClosure = fromType.includes("CLOSURE");
+            let isToClosure = toType.includes("CLOSURE");
+            
+            let isFromValid = validNodes.some(n => fromType.includes(n));
+            let isToValid = validNodes.some(n => toType.includes(n));
+
+            // Logika Toleransi Silang CLOSURE
+            if (isFromClosure && isToClosure) {
+                // NE dan FE Keduanya CLOSURE
+                errors.push({ Rule: "R22_NODE_TYPE", Row: "GLOBAL", Message: `NE dan FE tidak boleh keduanya berupa CLOSURE. Minimal salah satu ujung harus OTB, ODC, atau ODP.` });
+            } else if (isFromClosure) {
+                // Jika NE CLOSURE, FE harus Valid (OTB/ODC/ODP)
+                if (!isToValid) {
+                    errors.push({ Rule: "R22_NODE_TYPE", Row: excelRow(displayData.length - 1), Message: `Karena NE (awal) berupa CLOSURE, maka FE (akhir) wajib berupa OTB, ODC, atau ODP (Ditemukan: '${toType}').` });
+                }
+            } else if (isToClosure) {
+                // Jika FE CLOSURE, NE harus Valid (OTB/ODC/ODP)
+                if (!isFromValid) {
+                    errors.push({ Rule: "R22_NODE_TYPE", Row: excelRow(0), Message: `Karena FE (akhir) berupa CLOSURE, maka NE (awal) wajib berupa OTB, ODC, atau ODP (Ditemukan: '${fromType}').` });
+                }
+                
+                // Tambahan: Pastikan di baris-baris sebelumnya ada OTB/ODC/ODP yang dilewati
+                let hasValidNodeInChain = false;
+                for (let i = 0; i < displayData.length; i++) {
+                    const rowFromType = String(displayData[i]['FROM_OBJECT_NODE_TYPE'] || "").toUpperCase();
+                    const rowToType = String(displayData[i]['TO_OBJECT_NODE_TYPE'] || "").toUpperCase();
+                    if (validNodes.some(n => rowFromType.includes(n) || rowToType.includes(n))) {
+                        hasValidNodeInChain = true;
+                        break;
+                    }
+                }
+                
+                if (!hasValidNodeInChain) {
+                    errors.push({ Rule: "R22_NODE_TYPE_CHAIN", Row: "GLOBAL", Message: `Jalur berakhir di CLOSURE, namun tidak ditemukan titik utama (OTB/ODC/ODP) sama sekali di sepanjang tarikan (pada row di atasnya).` });
+                }
+            } else {
+                // Jika Keduanya bukan CLOSURE, maka Keduanya wajib Valid (OTB/ODC/ODP)
+                if (!isFromValid) {
+                    errors.push({ Rule: "R22_NODE_TYPE", Row: excelRow(0), Message: `NE Node Type tidak valid: '${fromType}'. Seharusnya berupa OTB, ODC, atau ODP.` });
+                }
+                if (!isToValid) {
+                    errors.push({ Rule: "R22_NODE_TYPE", Row: excelRow(displayData.length - 1), Message: `FE Node Type tidak valid: '${toType}'. Seharusnya berupa OTB, ODC, atau ODP.` });
+                }
             }
 
-            // Peringatan Khusus untuk ODP
+            // Peringatan Khusus untuk ODP (Tetap sama)
             if (isFromODP && isToODP) {
                 warnings.push({ Rule: "R22_ODP_WARNING", Row: "GLOBAL", Message: "Peringatan: ODP to ODP terdeteksi pada baris NE dan FE." });
             } else if (isFromODP) {

@@ -67,6 +67,42 @@ export function closeDropdowns(e) {
     }
 }
 
+// FITUR BARU: Logika Tab Switcher untuk Modal Guide
+function initGuideTabs() {
+    const tabBtns = document.querySelectorAll('.guide-tab-btn');
+    const tabContents = document.querySelectorAll('.guide-content');
+
+    if (!tabBtns.length || !tabContents.length) return;
+
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            // 1. Reset class style untuk semua tombol (kembalikan ke inactive)
+            tabBtns.forEach(b => {
+                b.classList.remove('active', 'border-mitratel-red', 'text-mitratel-red', 'bg-red-50', 'dark:bg-red-900/10', 'font-bold');
+                b.classList.add('border-transparent', 'text-gray-500', 'hover:text-slate-800', 'hover:bg-gray-50', 'dark:text-gray-400', 'dark:hover:text-white', 'dark:hover:bg-gray-800', 'font-medium');
+            });
+
+            // 2. Sembunyikan semua panel konten
+            tabContents.forEach(content => {
+                content.classList.add('hidden');
+                content.classList.remove('block');
+            });
+
+            // 3. Set tombol yang baru diklik menjadi "Active"
+            btn.classList.add('active', 'border-mitratel-red', 'text-mitratel-red', 'bg-red-50', 'dark:bg-red-900/10', 'font-bold');
+            btn.classList.remove('border-transparent', 'text-gray-500', 'hover:text-slate-800', 'hover:bg-gray-50', 'dark:text-gray-400', 'dark:hover:text-white', 'dark:hover:bg-gray-800', 'font-medium');
+
+            // 4. Munculkan panel konten sesuai data-target
+            const targetId = btn.getAttribute('data-target');
+            const targetContent = document.getElementById(targetId);
+            if (targetContent) {
+                targetContent.classList.remove('hidden');
+                targetContent.classList.add('block');
+            }
+        });
+    });
+}
+
 // Inisialisasi event listener dasar untuk menutup dropdown saat klik body
 export function initModals() {
     document.body.addEventListener('click', closeDropdowns);
@@ -88,4 +124,7 @@ export function initModals() {
 
     const btnToggleSapMenu = document.getElementById('btnToggleSapMenu');
     if(btnToggleSapMenu) btnToggleSapMenu.addEventListener('click', toggleSapMenu);
+
+    // Jalankan inisialisasi Tab Guide di sini
+    initGuideTabs();
 }

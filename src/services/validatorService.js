@@ -2,6 +2,7 @@
  * src/services/validatorService.js
  * Menangani antrean file, proses validasi Excel (SheetJS), dan pengecekan Rules (R5-R22).
  * Update: R19 Maks 2 (Warning), dan tambahan R22 (Node Type OTB/ODC/ODP dengan toleransi CLOSURE).
+ * Update Terbaru: Modifikasi pesan error R20 (Display Chain) agar menampilkan Node Type.
  */
 
 import { appState, recalculateStats, clearValidatorState } from '../state/store.js';
@@ -572,8 +573,17 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
             for (let i = 1; i < displayData.length; i++) {
                 const prevTo = String(displayData[i - 1]['LINK_TO_FUNCTIONAL_LOCATION_DESC'] || "").trim();
                 const currFrom = String(displayData[i]['LINK_FROM_FUNCTIONAL_LOCATION_DESC'] || "").trim();
+                
+                // Tambahan ekstraksi nilai Node Type dari baris sebelumnya dan saat ini
+                const prevToType = String(displayData[i - 1]['TO_OBJECT_NODE_TYPE'] || "UNKNOWN").trim();
+                const currFromType = String(displayData[i]['FROM_OBJECT_NODE_TYPE'] || "UNKNOWN").trim();
+
                 if (prevTo !== currFrom) {
-                    errors.push({ Rule: "R20_DISPLAY_CHAIN", Row: excelRow(i), Message: `Chain Break: 'LINK_FROM_DESC' (${currFrom}) tidak menyambung dari 'LINK_TO_DESC' baris sebelumnya (${prevTo}).` });
+                    errors.push({ 
+                        Rule: "R20_DISPLAY_CHAIN", 
+                        Row: excelRow(i), 
+                        Message: `Chain Break: 'LINK_FROM_DESC' [${currFromType}] (${currFrom}) tidak menyambung dari 'LINK_TO_DESC' baris sebelumnya [${prevToType}] (${prevTo}).` 
+                    });
                 }
             }
 

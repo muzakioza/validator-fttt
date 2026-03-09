@@ -135,15 +135,33 @@ export function downloadReport() {
         // Setup Verify Status
         const verifyStatus = GameSystem.isVerified(item.pid) ? "Verified" : "Unverified";
         
-        // Setup Remarks (Concatenate error and warning messages)
+        // --- FIX: MENCEGAH MAXIMUM TEXT LENGTH ERROR ---
         let remarksArr = [];
+        const MAX_LOGS = 5; // Batasi maksimal 5 error/warning agar cell Excel tidak over-limit (32,767 chars)
+        
         if (item.errors && item.errors.length > 0) {
-            item.errors.forEach(e => remarksArr.push(`[${e.Rule}] ${e.Message}`));
+            // Hanya ambil sebagian kecil error untuk preview di Report Summary
+            item.errors.slice(0, MAX_LOGS).forEach(e => remarksArr.push(`[${e.Rule}] ${e.Message}`));
         }
         if (item.warnings && item.warnings.length > 0) {
-            item.warnings.forEach(w => remarksArr.push(`[${w.Rule}] ${w.Message}`));
+            item.warnings.slice(0, MAX_LOGS).forEach(w => remarksArr.push(`[${w.Rule}] ${w.Message}`));
         }
-        const remarks = remarksArr.length > 0 ? remarksArr.join(" | ") : "OK";
+        
+        let remarks = remarksArr.length > 0 ? remarksArr.join(" | ") : "OK";
+        
+        const totalIssues = (item.errors ? item.errors.length : 0) + (item.warnings ? item.warnings.length : 0);
+        const issuesShown = Math.min(item.errors ? item.errors.length : 0, MAX_LOGS) + Math.min(item.warnings ? item.warnings.length : 0, MAX_LOGS);
+        
+        // Tambahkan indikator jika ada isu yang disembunyikan
+        if (totalIssues > issuesShown) {
+            remarks += ` | ... (dan ${totalIssues - issuesShown} isu lainnya tersembunyi. Unduh file untuk melihat detail log)`;
+        }
+
+        // Pengaman absolut: Potong paksa jika lebih dari 30.000 karakter
+        if (remarks.length > 30000) {
+            remarks = remarks.substring(0, 30000) + "... [TEXT TRUNCATED DUE TO EXCEL LIMITS]";
+        }
+        // -----------------------------------------------
 
         reportData.push({
             "No": idx + 1,
@@ -163,9 +181,15 @@ export function downloadReport() {
     const wb = window.XLSX.utils.book_new();
     window.XLSX.utils.book_append_sheet(wb, ws, "Summary_Report");
     
-    const wbOut = window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-    const blob = new Blob([wbOut], { type: "application/octet-stream" });
-    triggerDownload(blob, "Validation_Summary_Report.xlsx");
+    // Jika masih ada error di line ini, biasanya karena memori browser, tapi fix di atas harusnya menyelesaikan isu text length.
+    try {
+        const wbOut = window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([wbOut], { type: "application/octet-stream" });
+        triggerDownload(blob, "Validation_Summary_Report.xlsx");
+    } catch (error) {
+        showToast("Gagal membuat report: " + error.message, "error");
+        console.error("SheetJS Export Error:", error);
+    }
 }
 
 // --- FUNGSI EXPORT BATCHER MANIFEST ---

@@ -230,7 +230,7 @@ export function downloadReport() {
         } else if (item.status === 'PASS') {
             // Jika PASS, cek apakah ada toleransi R19. Jika ada, singkat pesannya.
             if (item.toleratedRemarks && item.toleratedRemarks.length > 0) {
-                remarksArr.push("Toleransi Konektivitas BR");
+                remarksArr.push("Toleransi Konektivitas Below_ring");
             }
         }
         
@@ -328,4 +328,3 @@ export function downloadManifest() {
     const blob = new Blob([wbOut], { type: "application/octet-stream" });
     triggerDownload(blob, "Batcher_Manifest_Report.xlsx");
 }
-

@@ -483,20 +483,6 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
             }
         }
 
-        // --- Logika R19 Maksimal 2 Toleransi ---
-        if (tempR19.length > 2) {
-            // Jika lebih dari 2, semuanya masuk kategori ERROR
-            errors.push(...tempR19);
-        } else if (tempR19.length > 0) {
-            // Jika <= 2, masuk kategori WARNING saja dengan remarks yang sesuai
-            const warnR19 = tempR19.map(e => ({
-                ...e,
-                Rule: "R19_CONNECTIVITY_WARN",
-                Message: `Peringatan (Maks 2 Toleransi): ${e.Message}`
-            }));
-            warnings.push(...warnR19);
-        }
-
         if (segmentOrder.length > 0) {
             const firstSegId = segmentOrder[0];
             if (segmentMap[firstSegId] === false) {
@@ -654,6 +640,30 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
             }
         }
 
+        // --- RESOLUSI R19 (DENGAN CEK TOLERANSI & R20) ---
+        let toleratedRemarks = [];
+        const hasR20Error = errors.some(e => e.Rule === "R20_DISPLAY_CHAIN");
+
+        if (tempR19.length > 0) {
+            if (appState.allowR19Tolerance && tempR19.length <= 2 && !hasR20Error) {
+                // Toleransi aktif, R19 error <= 2, dan TIDAK ADA error R20 -> Auto-Pass
+                tempR19.forEach(e => {
+                    toleratedRemarks.push(`[TOLERATED R19] ${e.Message}`);
+                });
+            } else if (tempR19.length > 2) {
+                // Jika lebih dari 2, semuanya masuk kategori ERROR
+                errors.push(...tempR19);
+            } else {
+                // Jika <= 2 tapi toleransi OFF atau ada R20, masuk kategori WARNING
+                const warnR19 = tempR19.map(e => ({
+                    ...e,
+                    Rule: "R19_CONNECTIVITY_WARN",
+                    Message: `Peringatan (Maks 2 Toleransi): ${e.Message}`
+                }));
+                warnings.push(...warnR19);
+            }
+        }
+
         // --- FINAL STATUS DETERMINATION ---
         let statusStr = "PASS";
         if (errors.length > 0) statusStr = "FAIL";
@@ -709,6 +719,7 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
             status: statusStr,
             errors: errors,
             warnings: warnings, 
+            toleratedRemarks: toleratedRemarks,
             sapTxt: sapTxt,
             rowId: rowId,
             isManuallyOverridden: false 

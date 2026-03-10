@@ -168,9 +168,6 @@ export function downloadReport() {
         // Setup Cek Asset
         const cekAsset = item.status === 'PASS' ? "Done Upload SAP" : "NY OK";
         
-        // Setup Verify Status
-        const verifyStatus = GameSystem.isVerified(item.pid) ? "Verified" : "Unverified";
-        
         // --- GROUPING RULES DENGAN DESKRIPSI SINGKAT & TARGET EXTRACTION ---
         let remarksArr = [];
 
@@ -240,15 +237,9 @@ export function downloadReport() {
         // Pengaman absolut: Potong paksa jika masih lebih dari 30.000 karakter
         if (mainRemarks.length > 30000) {
             mainRemarks = mainRemarks.substring(0, 30000) + "... [TEXT TRUNCATED DUE TO EXCEL LIMITS]";
-        // Menggunakan pemisah " || " agar mudah di-Text-to-Columns dengan rumus Excel
-        let mainRemarks = remarksArr.length > 0 ? remarksArr.join(" || ") : "OK";
-        
-        // Pengaman absolut: Potong paksa jika masih lebih dari 30.000 karakter
-        if (mainRemarks.length > 30000) {
-            mainRemarks = mainRemarks.substring(0, 30000) + "... [TEXT TRUNCATED DUE TO EXCEL LIMITS]";
         }
 
-        // Buat base object (kolom-kolom utama) termasuk MAIN REMARKS
+        // Buat base object (kolom-kolom utama). Kolom meta-data dihapus.
         let rowData = {
             "No": idx + 1,
             "Project ID": item.pid || "-",
@@ -263,7 +254,7 @@ export function downloadReport() {
                 if (safeRemark.length > 30000) {
                     safeRemark = safeRemark.substring(0, 30000) + "... [TEXT TRUNCATED]";
                 }
-                // Menambahkan key dinamis ke objek
+                // Menambahkan key dinamis ke objek secara otomatis
                 rowData[`Remark ${i + 1}`] = safeRemark;
             });
         }

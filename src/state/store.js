@@ -17,7 +17,8 @@ export const appState = {
     currentFileIndex: -1, 
     stats: { total: 0, pass: 0, fail: 0, warning: 0 },
     workCenterData: new Map(),
-    currentLenFilter: 'all'
+    currentLenFilter: 'all',
+    allowR19Tolerance: false // NEW: State untuk menyimpan status Toggle R19 Tolerance
 };
 
 // State untuk tab Batcher
@@ -48,4 +49,5 @@ export function recalculateStats() {
         else fail++;
     });
     appState.stats = { total, pass, fail, warning };
+
 }

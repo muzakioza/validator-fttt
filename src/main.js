@@ -73,6 +73,7 @@ function parseMasterWorkCenterData() {
 function setupValidatorEvents() {
     const dropArea = document.getElementById('drop-area');
     const fileElem = document.getElementById('fileElem');
+    const toggleR19 = document.getElementById('toggleR19Tolerance');
 
     if (dropArea) {
         ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
@@ -96,6 +97,13 @@ function setupValidatorEvents() {
 
     if (fileElem) {
         fileElem.addEventListener('change', function() { handleFiles(this.files); }, false);
+    }
+
+    // Mengaitkan event listener ke Switch Toleransi R19
+    if (toggleR19) {
+        toggleR19.addEventListener('change', (e) => {
+            appState.allowR19Tolerance = e.target.checked;
+        });
     }
 }
 

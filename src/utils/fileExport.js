@@ -230,31 +230,45 @@ export function downloadReport() {
         } else if (item.status === 'PASS') {
             // Jika PASS, cek apakah ada toleransi R19. Jika ada, singkat pesannya.
             if (item.toleratedRemarks && item.toleratedRemarks.length > 0) {
-                remarksArr.push("Toleransi Konektivitas BR");
+                remarksArr.push("Toleransi Konektivitas Below_ring");
             }
         }
         
-        // Menggunakan pemisah " || " agar mudah di-Text-to-Columns dengan rumus Excel
-        let remarks = remarksArr.length > 0 ? remarksArr.join(" || ") : "OK";
+        // Buat string gabungan untuk MAIN REMARKS
+        let mainRemarks = remarksArr.length > 0 ? remarksArr.join(" || ") : "OK";
         
         // Pengaman absolut: Potong paksa jika masih lebih dari 30.000 karakter
-        if (remarks.length > 30000) {
-            remarks = remarks.substring(0, 30000) + "... [TEXT TRUNCATED DUE TO EXCEL LIMITS]";
+        if (mainRemarks.length > 30000) {
+            mainRemarks = mainRemarks.substring(0, 30000) + "... [TEXT TRUNCATED DUE TO EXCEL LIMITS]";
+        // Menggunakan pemisah " || " agar mudah di-Text-to-Columns dengan rumus Excel
+        let mainRemarks = remarksArr.length > 0 ? remarksArr.join(" || ") : "OK";
+        
+        // Pengaman absolut: Potong paksa jika masih lebih dari 30.000 karakter
+        if (mainRemarks.length > 30000) {
+            mainRemarks = mainRemarks.substring(0, 30000) + "... [TEXT TRUNCATED DUE TO EXCEL LIMITS]";
         }
-        // -----------------------------------------------
 
-        reportData.push({
+        // Buat base object (kolom-kolom utama) termasuk MAIN REMARKS
+        let rowData = {
             "No": idx + 1,
             "Project ID": item.pid || "-",
             "Cek Asset": cekAsset,
-            "Status": item.status,
-            "Total Error": item.errors ? item.errors.length : 0,
-            "Total Warning": item.warnings ? item.warnings.length : 0,
-            "Manually": item.isManuallyOverridden ? "YES" : "NO",
-            "Verify Status": verifyStatus,
-            "Original Status": item.originalStatus || "-",
-            "Remarks": remarks
-        });
+            "Remarks": mainRemarks
+        };
+
+        // Otomatis pecah remarks menjadi kolom "Remark 1", "Remark 2", dst.
+        if (remarksArr.length > 0) {
+            remarksArr.forEach((rm, i) => {
+                let safeRemark = rm;
+                if (safeRemark.length > 30000) {
+                    safeRemark = safeRemark.substring(0, 30000) + "... [TEXT TRUNCATED]";
+                }
+                // Menambahkan key dinamis ke objek
+                rowData[`Remark ${i + 1}`] = safeRemark;
+            });
+        }
+
+        reportData.push(rowData);
     });
 
     const ws = window.XLSX.utils.json_to_sheet(reportData);

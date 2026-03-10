@@ -182,6 +182,11 @@ export function downloadReport() {
         remarksArr.push(...groupIssues(item.errors, "[ERR]"));
         remarksArr.push(...groupIssues(item.warnings, "[WARN]"));
         
+        // --- TAMBAHAN BARU: Masukkan Tolerated Remarks R19 jika ada ---
+        if (item.toleratedRemarks && item.toleratedRemarks.length > 0) {
+            remarksArr.push(...item.toleratedRemarks);
+        }
+        
         let remarks = remarksArr.length > 0 ? remarksArr.join(" | ") : "OK";
         
         // Pengaman absolut: Potong paksa jika masih lebih dari 30.000 karakter

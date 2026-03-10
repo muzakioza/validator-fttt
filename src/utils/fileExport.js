@@ -127,30 +127,39 @@ export function downloadReport() {
 
     const reportData = [];
     
-    // --- KAMUS DESKRIPSI RULE (USER-FRIENDLY UNTUK VENDOR) ---
+    // --- KAMUS DESKRIPSI RULE (DIREVISI DENGAN ISTILAH FTTT PROFESIONAL) ---
     const ruleDescriptions = {
-        "R5_LENGTH": "Panjang karakter STRNO salah",
-        "R7_ABCKZ": "Kode ABCKZ tidak sesuai STRNO",
-        "R9_DUPLICATE": "Ada duplikat STRNO",
-        "R10_CROSS_CHECK": "Item display_ring tidak ada di below_ring",
-        "R11_PID_CONSISTENCY": "Jumlah core PID beda antar segmen",
-        "R12_WORK_CENTER": "ARBPL dan STORT tidak cocok",
-        "R13_ANCHOR_PID_MISSING": "PID (dari nama file) tidak ditemukan",
-        "R14_ANCHOR_START": "PID utama tidak ada di Segmen awal",
-        "R15_ANCHOR_SEGMENT_MISSING": "Ada segmen tanpa PID utama",
-        "R16_ANTI_SPLIT": "PID terputus oleh core kosong",
-        "R16_ANTI_SPLIT_WARN": "PID diselingi project lain",
-        "R17_SEQUENTIAL_START": "Urutan aset anak salah awalan",
-        "R17_OC_START_00": "Aset ODC dimulai dari 00",
-        "R17_SEQUENTIAL_GAP": "Ada nomor urutan (gap) terlewat",
-        "R18_HIGH_OCCUPANCY": "Pemakaian core terlalu banyak (>4)",
-        "R19_CONNECTIVITY": "Konektivitas antar segmen putus",
-        "R19_CONNECTIVITY_WARN": "Konektivitas putus (Batas toleransi)",
-        "R20_DISPLAY_CHAIN": "Jalur urutan display_ring putus",
-        "R21_SEGMENT_NAMING": "Format nama segmen tidak valid",
-        "R22_NODE_TYPE": "Node ujung (NE/FE) bukan OTB/ODC/ODP",
-        "R22_NODE_TYPE_CHAIN": "Jalur CLOSURE tanpa titik utama",
-        "R22_ODP_WARNING": "Pakai ODP di ujung jalur"
+        // Basic Formatting
+        "R5_LENGTH": "Format Salah: Panjang karakter STRNO tidak sesuai standar",
+        "R7_ABCKZ": "Format Salah: Kode ABCKZ tidak sesuai dengan tipe STRNO",
+        "R9_DUPLICATE": "Duplikasi Data: Ditemukan STRNO ganda",
+        "R12_WORK_CENTER": "Master Data: Kombinasi ARBPL dan STORT tidak valid",
+
+        // PID Consistency & Cross Check
+        "R10_CROSS_CHECK": "Inkonsistensi Data: Item display_ring tidak tercatat di below_ring",
+        "R11_PID_CONSISTENCY": "Inkonsistensi PID: Jumlah core berubah antar Segmen yang terhubung",
+        "R13_ANCHOR_PID_MISSING": "Inkonsistensi PID: Target PID tidak ditemukan pada data Core",
+        "R14_ANCHOR_START": "Inkonsistensi PID: Target PID tidak berada di Segmen awal",
+        "R15_ANCHOR_SEGMENT_MISSING": "Inkonsistensi PID: Ada Segmen yang tidak dilewati Target PID",
+        "R16_ANTI_SPLIT": "Inkonsistensi PID: Alokasi core terputus oleh core kosong",
+        "R16_ANTI_SPLIT_WARN": "Peringatan PID: Alokasi core diselingi oleh Project/PID lain",
+        "R18_HIGH_OCCUPANCY": "Peringatan PID: Penggunaan >4 core dalam satu Segmen",
+
+        // Sequential Anomalies
+        "R17_SEQUENTIAL_START": "Anomali Sekuens: Penomoran Elemen (KU/JC/dsb) tidak dimulai dari 01",
+        "R17_OC_START_00": "Peringatan Sekuens: Penomoran Elemen OC dimulai dari 00 (Verifikasi kepemilikan Telkom)",
+        "R17_SEQUENTIAL_GAP": "Anomali Sekuens: Terdapat lompatan (gap) pada penomoran Elemen",
+
+        // Connectivity & Topology
+        "R19_CONNECTIVITY": "Konektivitas Terputus: Titik FE dan NE antar Segmen tidak tersambung",
+        "R19_CONNECTIVITY_WARN": "Toleransi Konektivitas: Segmen terputus (Toleransi maks 2 error R19)",
+        "R20_DISPLAY_CHAIN": "Konektivitas Terputus: Rantai urutan pada display_ring terputus",
+        "R21_SEGMENT_NAMING": "Format Salah: Penamaan Segmen wajib mengandung OTB/ODC/ODP/CLOSURE/KABEL",
+
+        // Node Types & Device Standards
+        "R22_NODE_TYPE": "Standar Perangkat: Titik terminasi (NE/FE) bukan OTB, ODC, atau ODP",
+        "R22_NODE_TYPE_CHAIN": "Standar Perangkat: Jalur berakhir di CLOSURE tanpa ada titik terminasi utama",
+        "R22_ODP_WARNING": "Peringatan Perangkat: Penggunaan ODP terdeteksi di ujung jalur"
     };
 
     pKeys.forEach((key, idx) => {
@@ -162,7 +171,7 @@ export function downloadReport() {
         // Setup Verify Status
         const verifyStatus = GameSystem.isVerified(item.pid) ? "Verified" : "Unverified";
         
-        // --- FIX: GROUPING RULES DENGAN DESKRIPSI SINGKAT ---
+        // --- GROUPING RULES DENGAN DESKRIPSI SINGKAT ---
         let remarksArr = [];
 
         // Fungsi bantu untuk menghitung/mengelompokkan isu berdasarkan nama Rule
@@ -172,7 +181,7 @@ export function downloadReport() {
             issues.forEach(i => {
                 counts[i.Rule] = (counts[i.Rule] || 0) + 1;
             });
-            // Hasil: "[ERR] Item display_ring tidak ada di below_ring (15x)"
+            // Hasil: "[ERR] Inkonsistensi PID: Jumlah core berubah antar Segmen yang terhubung (1x)"
             return Object.entries(counts).map(([rule, count]) => {
                 const desc = ruleDescriptions[rule] || rule; // Ambil deskripsi, jika tidak ada fallback ke Rule Code
                 return `${prefix} ${desc} (${count}x)`;

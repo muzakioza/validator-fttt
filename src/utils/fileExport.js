@@ -157,9 +157,9 @@ export function downloadReport() {
         "R21_SEGMENT_NAMING": "Format Salah: Penamaan Segmen wajib mengandung OTB/ODC/ODP/CLOSURE/KABEL",
 
         // Node Types & Device Standards
-        "R22_NODE_TYPE": "Standar Perangkat: Titik terminasi (NE/FE) bukan OTB, ODC, atau ODP",
-        "R22_NODE_TYPE_CHAIN": "Standar Perangkat: Jalur berakhir di CLOSURE tanpa ada titik terminasi utama",
-        "R22_ODP_WARNING": "Peringatan Perangkat: Penggunaan ODP terdeteksi di ujung jalur"
+        "R22_NODE_TYPE": "Standarisasi Perangkat: Titik terminasi (NE/FE) bukan OTB, ODC, atau ODP",
+        "R22_NODE_TYPE_CHAIN": "Standarisasi Perangkat: Jalur berakhir di CLOSURE tanpa ada titik terminasi utama",
+        "R22_ODP_WARNING": "Peringatan Perangkat: Penggunaan ODP terdeteksi pada FE/NE"
     };
 
     pKeys.forEach((key, idx) => {
@@ -275,3 +275,4 @@ export function downloadManifest() {
     const blob = new Blob([wbOut], { type: "application/octet-stream" });
     triggerDownload(blob, "Batcher_Manifest_Report.xlsx");
 }
+

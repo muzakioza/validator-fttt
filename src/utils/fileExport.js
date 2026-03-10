@@ -157,9 +157,9 @@ export function downloadReport() {
         "R21_SEGMENT_NAMING": "Format Salah: Penamaan Segmen wajib mengandung OTB/ODC/ODP/CLOSURE/KABEL",
 
         // Node Types & Device Standards
-        "R22_NODE_TYPE": "Standarisasi Perangkat: Titik terminasi (NE/FE) bukan OTB, ODC, atau ODP",
-        "R22_NODE_TYPE_CHAIN": "Standarisasi Perangkat: Jalur berakhir di CLOSURE tanpa ada titik terminasi utama",
-        "R22_ODP_WARNING": "Peringatan Perangkat: Penggunaan ODP terdeteksi pada FE/NE"
+        "R22_NODE_TYPE": "Standar Perangkat: Titik terminasi (NE/FE) bukan OTB, ODC, atau ODP",
+        "R22_NODE_TYPE_CHAIN": "Standar Perangkat: Jalur berakhir di CLOSURE tanpa ada titik terminasi utama",
+        "R22_ODP_WARNING": "Peringatan Perangkat: Penggunaan ODP terdeteksi di ujung jalur"
     };
 
     pKeys.forEach((key, idx) => {
@@ -171,32 +171,65 @@ export function downloadReport() {
         // Setup Verify Status
         const verifyStatus = GameSystem.isVerified(item.pid) ? "Verified" : "Unverified";
         
-        // --- GROUPING RULES DENGAN DESKRIPSI SINGKAT ---
+        // --- GROUPING RULES DENGAN DESKRIPSI SINGKAT & TARGET EXTRACTION ---
         let remarksArr = [];
 
-        // Fungsi bantu untuk menghitung/mengelompokkan isu berdasarkan nama Rule
+        // Fungsi bantu untuk menghitung/mengelompokkan isu beserta ekstraksi target (PID/Elemen)
         const groupIssues = (issues, prefix) => {
             if (!issues || issues.length === 0) return [];
-            const counts = {};
+            const ruleData = {};
+            
             issues.forEach(i => {
-                counts[i.Rule] = (counts[i.Rule] || 0) + 1;
+                if (!ruleData[i.Rule]) {
+                    ruleData[i.Rule] = { count: 0, items: new Set() };
+                }
+                ruleData[i.Rule].count++;
+                
+                // Ekstraksi PID atau Elemen
+                let identifier = "";
+                
+                // 1. Deteksi Elemen (Mencari teks berakhiran -JC01, -KU02, dll)
+                const elemMatch = i.Message.match(/[A-Z0-9_-]+(-[A-Z]{2}\d{2})\b/i);
+                
+                // 2. Deteksi PID (Mencari format contoh: PT12345, atau dalam tanda kutip setelah kata PID)
+                const pidMatch = i.Message.match(/PID\s*'([^']+)'/i) || i.Message.match(/PID\s+([A-Z0-9_]+)/i);
+
+                if (elemMatch) {
+                    identifier = elemMatch[0].slice(-5); // Ambil 5 karakter terakhir, misal: "-JC01"
+                } else if (pidMatch) {
+                    identifier = pidMatch[1];
+                } else {
+                    // Fallback: Cari text di dalam tanda kutip tunggal (misal nama segmen yang bermasalah)
+                    const quoteMatch = i.Message.match(/'([^']+)'/);
+                    if (quoteMatch) {
+                        const val = quoteMatch[1];
+                        if (val.length > 20) identifier = val.slice(-5);
+                        else identifier = val;
+                    }
+                }
+
+                if (identifier && identifier !== "EMPTY_CORE") {
+                    ruleData[i.Rule].items.add(identifier);
+                }
             });
-            // Hasil: "[ERR] Inkonsistensi PID: Jumlah core berubah antar Segmen yang terhubung (1x)"
-            return Object.entries(counts).map(([rule, count]) => {
-                const desc = ruleDescriptions[rule] || rule; // Ambil deskripsi, jika tidak ada fallback ke Rule Code
-                return `${prefix} ${desc} (${count}x)`;
+
+            return Object.entries(ruleData).map(([rule, data]) => {
+                const desc = ruleDescriptions[rule] || rule;
+                const itemStr = data.items.size > 0 ? ` {Target: ${Array.from(data.items).join(', ')}}` : "";
+                return `${prefix} ${desc}${itemStr} (${data.count}x)`;
             });
         };
 
         remarksArr.push(...groupIssues(item.errors, "[ERR]"));
         remarksArr.push(...groupIssues(item.warnings, "[WARN]"));
         
-        // --- TAMBAHAN BARU: Masukkan Tolerated Remarks R19 jika ada ---
+        // Masukkan Tolerated Remarks R19 jika ada
         if (item.toleratedRemarks && item.toleratedRemarks.length > 0) {
             remarksArr.push(...item.toleratedRemarks);
         }
         
-        let remarks = remarksArr.length > 0 ? remarksArr.join(" | ") : "OK";
+        // Menggunakan pemisah " || " agar mudah di-Text-to-Columns dengan rumus Excel
+        let remarks = remarksArr.length > 0 ? remarksArr.join(" || ") : "OK";
         
         // Pengaman absolut: Potong paksa jika masih lebih dari 30.000 karakter
         if (remarks.length > 30000) {
@@ -275,4 +308,3 @@ export function downloadManifest() {
     const blob = new Blob([wbOut], { type: "application/octet-stream" });
     triggerDownload(blob, "Batcher_Manifest_Report.xlsx");
 }
-

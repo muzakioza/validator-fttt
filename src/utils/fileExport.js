@@ -220,12 +220,18 @@ export function downloadReport() {
             });
         };
 
-        remarksArr.push(...groupIssues(item.errors, "[ERR]"));
-        remarksArr.push(...groupIssues(item.warnings, "[WARN]"));
-        
-        // Masukkan Tolerated Remarks R19 jika ada
-        if (item.toleratedRemarks && item.toleratedRemarks.length > 0) {
-            remarksArr.push(...item.toleratedRemarks);
+        // --- FILTERING LOGIC SESUAI INSTRUKSI ---
+        if (item.status === 'FAIL') {
+            // Jika FAIL, HANYA masukkan Error. Warning diabaikan.
+            remarksArr.push(...groupIssues(item.errors, "[ERR]"));
+        } else if (item.status === 'WARNING') {
+            // Jika WARNING, masukkan pesan Warning
+            remarksArr.push(...groupIssues(item.warnings, "[WARN]"));
+        } else if (item.status === 'PASS') {
+            // Jika PASS, cek apakah ada toleransi R19. Jika ada, singkat pesannya.
+            if (item.toleratedRemarks && item.toleratedRemarks.length > 0) {
+                remarksArr.push("Toleransi Konektivitas BR");
+            }
         }
         
         // Menggunakan pemisah " || " agar mudah di-Text-to-Columns dengan rumus Excel

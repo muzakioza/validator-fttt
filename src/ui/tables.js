@@ -9,6 +9,7 @@
  */
 
 import { appState } from '../state/store.js';
+import { buildBelowRingAutoOrder } from '../utils/belowRing.js';
 import { buildDisplayRingAutoOrder } from '../utils/displayRing.js';
 import { showToast } from './modals.js';
 
@@ -49,25 +50,45 @@ export function autoFixDisplayRingTable() {
     }
 
     const item = appState.processed[currentFileName];
+    let changedParts = [];
+
+    const belowResult = buildBelowRingAutoOrder(item.belowData);
+    if (belowResult.ok && belowResult.changed) {
+        item.belowData.length = 0;
+        item.belowData.push(...belowResult.orderedRows);
+        changedParts.push("below_ring");
+    }
+
     const issueHints = [...(item.errors || []), ...(item.warnings || [])];
     const result = buildDisplayRingAutoOrder(item.displayData, { issueHints });
 
     if (!result.ok) {
+        if (changedParts.length > 0) {
+            renderTablePage();
+            showToast(`Auto-fix ${changedParts.join(" & ")} berhasil.`, "success");
+            return { applied: true, mode: "R19" };
+        }
+
         showToast(result.reason, "error");
         return { applied: false, reason: result.reason };
     }
 
-    if (!result.changed) {
+    if (!result.changed && changedParts.length === 0) {
         showToast("Urutan display_ring sudah konsisten. Tidak ada perubahan.", "info");
         return { applied: false, unchanged: true };
     }
 
-    item.displayData.length = 0;
-    item.displayData.push(...result.orderedRows);
-    renderDisplayRingTable(item.displayData);
+    if (result.changed) {
+        item.displayData.length = 0;
+        item.displayData.push(...result.orderedRows);
+        changedParts.push("display_ring");
+    }
 
-    showToast(`Display ring disusun ulang otomatis memakai chain ${result.mode}.`, "success");
-    return { applied: true, mode: result.mode };
+    renderDisplayRingTable(item.displayData);
+    renderTablePage();
+
+    showToast(`Auto-fix ${changedParts.join(" & ")} berhasil.`, "success");
+    return { applied: true, mode: changedParts.join("+") };
 }
 
 // --- DRAG AND DROP HELPERS ---

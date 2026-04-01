@@ -7,6 +7,7 @@
 
 import { appState, recalculateStats, clearValidatorState } from '../state/store.js';
 import { GameSystem } from '../state/gamification.js';
+import { buildBelowRingAutoOrder } from '../utils/belowRing.js';
 import { extractAnchorPid, isEmpty, excelRow, buildSapTxtFromRows } from '../utils/helpers.js';
 import { buildDisplayRingAutoOrder, getDisplayRingTransitionKeys } from '../utils/displayRing.js';
 import { showToast } from '../ui/modals.js';
@@ -828,7 +829,7 @@ export async function autoFixAllProcessedFiles() {
 
     for (const fileName of processedKeys) {
         const item = appState.processed[fileName];
-        if (!item || !Array.isArray(item.displayData) || item.displayData.length === 0) {
+        if (!item || !Array.isArray(item.belowData) || item.belowData.length === 0) {
             continue;
         }
 
@@ -838,9 +839,17 @@ export async function autoFixAllProcessedFiles() {
         const beforeErrors = Array.isArray(item.errors) ? item.errors.length : 0;
         const beforeWarnings = Array.isArray(item.warnings) ? item.warnings.length : 0;
         const issueHints = [...(item.errors || []), ...(item.warnings || [])];
+        const changedTargets = [];
+
+        const belowOrder = buildBelowRingAutoOrder(item.belowData);
+        if (belowOrder.ok && belowOrder.changed) {
+            item.belowData.length = 0;
+            item.belowData.push(...belowOrder.orderedRows);
+            changedTargets.push("below_ring");
+        }
 
         const autoOrder = buildDisplayRingAutoOrder(item.displayData, { issueHints });
-        if (!autoOrder.ok) {
+        if (!autoOrder.ok && changedTargets.length === 0) {
             summary.push({
                 fileName,
                 changed: false,
@@ -856,7 +865,13 @@ export async function autoFixAllProcessedFiles() {
             continue;
         }
 
-        if (!autoOrder.changed) {
+        if (autoOrder.ok && autoOrder.changed) {
+            item.displayData.length = 0;
+            item.displayData.push(...autoOrder.orderedRows);
+            changedTargets.push("display_ring");
+        }
+
+        if (changedTargets.length === 0) {
             summary.push({
                 fileName,
                 changed: false,
@@ -867,13 +882,11 @@ export async function autoFixAllProcessedFiles() {
                 afterErrors: beforeErrors,
                 beforeWarnings,
                 afterWarnings: beforeWarnings,
-                note: "Urutan display_ring sudah konsisten."
+                note: belowOrder.ok ? "Urutan below_ring dan display_ring sudah konsisten." : belowOrder.reason
             });
             continue;
         }
 
-        item.displayData.length = 0;
-        item.displayData.push(...autoOrder.orderedRows);
         changed++;
 
         const updatedItem = await executeValidation(item.fileName, item.pid, item.belowData, item.displayData, item.rowId, true);
@@ -898,7 +911,7 @@ export async function autoFixAllProcessedFiles() {
             afterErrors,
             beforeWarnings,
             afterWarnings,
-            note: `Auto-fix chain ${autoOrder.mode}${isImproved ? " memperbaiki hasil." : " tidak mengurangi issue."}`
+            note: `Auto-fix ${changedTargets.join(" & ")}${isImproved ? " memperbaiki hasil." : " tidak mengurangi issue."}`
         });
     }
 

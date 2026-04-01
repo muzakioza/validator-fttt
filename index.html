@@ -133,6 +133,10 @@
                     
                     <!-- Group Actions -->
                     <div id="groupActions" class="hidden flex items-center gap-3">
+                        <button id="btnAutoFixAll" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 px-4 rounded-lg shadow flex items-center transition text-sm">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-2"></i> Auto Fix All
+                        </button>
+
                         <button id="btnDownloadReport" class="bg-slate-800 hover:bg-slate-900 dark:bg-gray-700 dark:hover:bg-gray-600 text-white font-medium py-2 px-4 rounded-lg shadow flex items-center transition text-sm">
                             <i class="fa-solid fa-table mr-2"></i> Report
                         </button>
@@ -728,6 +732,10 @@
                         <i class="fa-solid fa-pen-to-square"></i> Toggle Edit Mode
                     </button>
 
+                    <button id="btnAutoFixDisplayViz" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide border transition-all bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-900/40">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Auto Fix Display
+                    </button>
+
                     <!-- NEW: Re-Validate Button -->
                     <button id="btnRevalidateViz" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide border transition-all bg-purple-50 hover:bg-purple-100 text-purple-600 border-purple-200 dark:bg-purple-900/20 dark:border-purple-800 dark:text-purple-400 dark:hover:bg-purple-900/40">
                         <i class="fa-solid fa-rotate-right"></i> Re-Validate
@@ -909,6 +917,40 @@
                 <button id="btnDownloadManifestModal" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-lg transition">
                     <i class="fa-solid fa-download mr-2"></i>Download Full Report
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="autoFixSummaryModal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm hidden z-[60] flex items-center justify-center p-4 transition-opacity">
+        <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-5xl w-full p-6 relative border border-gray-100 dark:border-gray-800">
+            <button id="btnCloseAutoFixSummary" class="absolute top-4 right-4 text-gray-400 hover:text-slate-900 dark:hover:text-white transition">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white">Auto Fix Summary</h2>
+                    <p id="autoFixSummaryTitle" class="text-sm text-gray-500 dark:text-gray-400">Scanned 0 | Changed 0 | Improved 0</p>
+                </div>
+            </div>
+
+            <div class="border border-gray-200 dark:border-gray-800 rounded-xl overflow-hidden">
+                <div class="max-h-[60vh] overflow-auto">
+                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800 text-xs">
+                        <thead class="bg-gray-50 dark:bg-gray-800 sticky top-0">
+                            <tr>
+                                <th class="px-4 py-3 text-left font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">File</th>
+                                <th class="px-4 py-3 text-left font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Changed</th>
+                                <th class="px-4 py-3 text-left font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Improvement</th>
+                                <th class="px-4 py-3 text-left font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Before / After</th>
+                                <th class="px-4 py-3 text-left font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Note</th>
+                            </tr>
+                        </thead>
+                        <tbody id="autoFixSummaryBody" class="bg-white dark:bg-gray-900 divide-y divide-gray-100 dark:divide-gray-800"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>

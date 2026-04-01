@@ -9,6 +9,7 @@
  */
 
 import { appState } from '../state/store.js';
+import { buildDisplayRingAutoOrder } from '../utils/displayRing.js';
 import { showToast } from './modals.js';
 
 // --- STATE EDIT MODE ---
@@ -38,6 +39,35 @@ export function toggleEditMode() {
         renderDisplayRingTable(item.displayData);
         renderTablePage();
     }
+}
+
+export function autoFixDisplayRingTable() {
+    const currentFileName = appState.processedKeys[appState.currentFileIndex];
+    if (!currentFileName || !appState.processed[currentFileName]) {
+        showToast("Tidak ada file aktif untuk di-auto-fix.", "error");
+        return { applied: false };
+    }
+
+    const item = appState.processed[currentFileName];
+    const issueHints = [...(item.errors || []), ...(item.warnings || [])];
+    const result = buildDisplayRingAutoOrder(item.displayData, { issueHints });
+
+    if (!result.ok) {
+        showToast(result.reason, "error");
+        return { applied: false, reason: result.reason };
+    }
+
+    if (!result.changed) {
+        showToast("Urutan display_ring sudah konsisten. Tidak ada perubahan.", "info");
+        return { applied: false, unchanged: true };
+    }
+
+    item.displayData.length = 0;
+    item.displayData.push(...result.orderedRows);
+    renderDisplayRingTable(item.displayData);
+
+    showToast(`Display ring disusun ulang otomatis memakai chain ${result.mode}.`, "success");
+    return { applied: true, mode: result.mode };
 }
 
 // --- DRAG AND DROP HELPERS ---

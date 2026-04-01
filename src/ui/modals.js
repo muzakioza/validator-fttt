@@ -42,6 +42,11 @@ export function closeMissingFiles() {
     if(modal) modal.classList.add('hidden'); 
 }
 
+export function closeAutoFixSummary() {
+    const modal = document.getElementById('autoFixSummaryModal');
+    if (modal) modal.classList.add('hidden');
+}
+
 export function toggleBatchMenu(e) {
     if(e) e.stopPropagation();
     const menu = document.getElementById('batchMenu');
@@ -118,6 +123,9 @@ export function initModals() {
 
     const btnCloseMissingFiles = document.getElementById('btnCloseMissingFiles');
     if(btnCloseMissingFiles) btnCloseMissingFiles.addEventListener('click', closeMissingFiles);
+
+    const btnCloseAutoFixSummary = document.getElementById('btnCloseAutoFixSummary');
+    if(btnCloseAutoFixSummary) btnCloseAutoFixSummary.addEventListener('click', closeAutoFixSummary);
 
     const btnToggleBatchMenu = document.getElementById('btnToggleBatchMenu');
     if(btnToggleBatchMenu) btnToggleBatchMenu.addEventListener('click', toggleBatchMenu);

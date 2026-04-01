@@ -8,6 +8,7 @@
 import { appState, recalculateStats, clearValidatorState } from '../state/store.js';
 import { GameSystem } from '../state/gamification.js';
 import { extractAnchorPid, isEmpty, excelRow, buildSapTxtFromRows } from '../utils/helpers.js';
+import { buildDisplayRingAutoOrder, getDisplayRingTransitionKeys } from '../utils/displayRing.js';
 import { showToast } from '../ui/modals.js';
 import { filterQueueTable } from '../ui/tables.js';
 
@@ -557,18 +558,23 @@ async function executeValidation(fileName, anchorPid, belowData, displayData, ro
             });
 
             for (let i = 1; i < displayData.length; i++) {
-                const prevTo = String(displayData[i - 1]['LINK_TO_FUNCTIONAL_LOCATION_DESC'] || "").trim();
-                const currFrom = String(displayData[i]['LINK_FROM_FUNCTIONAL_LOCATION_DESC'] || "").trim();
+                const prevRow = displayData[i - 1];
+                const currRow = displayData[i];
+                const transition = getDisplayRingTransitionKeys(prevRow, currRow);
+                const prevTo = transition.left;
+                const currFrom = transition.right;
                 
                 // Tambahan ekstraksi nilai Node Type dari baris sebelumnya dan saat ini
-                const prevToType = String(displayData[i - 1]['TO_OBJECT_NODE_TYPE'] || "UNKNOWN").trim();
-                const currFromType = String(displayData[i]['FROM_OBJECT_NODE_TYPE'] || "UNKNOWN").trim();
+                const prevToType = String(prevRow['TO_OBJECT_NODE_TYPE'] || "UNKNOWN").trim();
+                const currFromType = String(currRow['FROM_OBJECT_NODE_TYPE'] || "UNKNOWN").trim();
+                const prevToDesc = String(prevRow['LINK_TO_FUNCTIONAL_LOCATION_DESC'] || "").trim();
+                const currFromDesc = String(currRow['LINK_FROM_FUNCTIONAL_LOCATION_DESC'] || "").trim();
 
                 if (prevTo !== currFrom) {
                     errors.push({ 
                         Rule: "R20_DISPLAY_CHAIN", 
                         Row: excelRow(i), 
-                        Message: `Chain Break: 'LINK_FROM_DESC' [${currFromType}] (${currFrom}) tidak menyambung dari 'LINK_TO_DESC' baris sebelumnya [${prevToType}] (${prevTo}).` 
+                        Message: `Chain Break: baris sebelumnya berakhir di [${prevToType}] (${prevToDesc || "-"}) dan baris ini dimulai di [${currFromType}] (${currFromDesc || "-"}). Pembanding yang dipakai: ${transition.mode} '${prevTo || "-"}' -> '${currFrom || "-"}'.`
                     });
                 }
             }
@@ -804,6 +810,142 @@ export async function revalidateEditedData() {
     } catch (err) {
         showToast("Terjadi kesalahan saat re-validasi: " + err.message, "error");
     }
+}
+
+export async function autoFixAllProcessedFiles() {
+    const processedKeys = appState.processedKeys || [];
+    if (processedKeys.length === 0) {
+        showToast("Belum ada file tervalidasi untuk di-auto-fix.", "error");
+        return;
+    }
+
+    const summary = [];
+    let scanned = 0;
+    let changed = 0;
+    let improved = 0;
+
+    showToast(`Memulai Auto Fix untuk ${processedKeys.length} file...`, "info");
+
+    for (const fileName of processedKeys) {
+        const item = appState.processed[fileName];
+        if (!item || !Array.isArray(item.displayData) || item.displayData.length === 0) {
+            continue;
+        }
+
+        scanned++;
+
+        const beforeStatus = item.status;
+        const beforeErrors = Array.isArray(item.errors) ? item.errors.length : 0;
+        const beforeWarnings = Array.isArray(item.warnings) ? item.warnings.length : 0;
+        const issueHints = [...(item.errors || []), ...(item.warnings || [])];
+
+        const autoOrder = buildDisplayRingAutoOrder(item.displayData, { issueHints });
+        if (!autoOrder.ok) {
+            summary.push({
+                fileName,
+                changed: false,
+                improved: false,
+                beforeStatus,
+                afterStatus: beforeStatus,
+                beforeErrors,
+                afterErrors: beforeErrors,
+                beforeWarnings,
+                afterWarnings: beforeWarnings,
+                note: autoOrder.reason
+            });
+            continue;
+        }
+
+        if (!autoOrder.changed) {
+            summary.push({
+                fileName,
+                changed: false,
+                improved: false,
+                beforeStatus,
+                afterStatus: beforeStatus,
+                beforeErrors,
+                afterErrors: beforeErrors,
+                beforeWarnings,
+                afterWarnings: beforeWarnings,
+                note: "Urutan display_ring sudah konsisten."
+            });
+            continue;
+        }
+
+        item.displayData.length = 0;
+        item.displayData.push(...autoOrder.orderedRows);
+        changed++;
+
+        const updatedItem = await executeValidation(item.fileName, item.pid, item.belowData, item.displayData, item.rowId, true);
+        const afterStatus = updatedItem.status;
+        const afterErrors = Array.isArray(updatedItem.errors) ? updatedItem.errors.length : 0;
+        const afterWarnings = Array.isArray(updatedItem.warnings) ? updatedItem.warnings.length : 0;
+
+        const isImproved =
+            (beforeStatus === 'FAIL' && afterStatus !== 'FAIL') ||
+            afterErrors < beforeErrors ||
+            (afterErrors === beforeErrors && afterWarnings < beforeWarnings);
+
+        if (isImproved) improved++;
+
+        summary.push({
+            fileName,
+            changed: true,
+            improved: isImproved,
+            beforeStatus,
+            afterStatus,
+            beforeErrors,
+            afterErrors,
+            beforeWarnings,
+            afterWarnings,
+            note: `Auto-fix chain ${autoOrder.mode}${isImproved ? " memperbaiki hasil." : " tidak mengurangi issue."}`
+        });
+    }
+
+    recalculateStats();
+    updateDashboardUI();
+    filterQueueTable();
+    renderAutoFixSummaryModal(summary, { scanned, changed, improved });
+
+    const toastType = improved > 0 ? "success" : "info";
+    showToast(`Auto Fix selesai. Dicek ${scanned} file, berubah ${changed}, membaik ${improved}.`, toastType);
+}
+
+function renderAutoFixSummaryModal(summary, totals) {
+    const modal = document.getElementById('autoFixSummaryModal');
+    const tbody = document.getElementById('autoFixSummaryBody');
+    const title = document.getElementById('autoFixSummaryTitle');
+    if (!modal || !tbody || !title) return;
+
+    title.innerText = `Scanned ${totals.scanned} | Changed ${totals.changed} | Improved ${totals.improved}`;
+    tbody.innerHTML = '';
+
+    if (!summary.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-gray-400 italic">Tidak ada file yang bisa diproses.</td></tr>`;
+        modal.classList.remove('hidden');
+        return;
+    }
+
+    summary.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.className = "border-b border-gray-100 dark:border-gray-800";
+
+        const changeLabel = item.changed ? "Changed" : "Skipped";
+        const changeClass = item.changed ? "text-blue-600 dark:text-blue-400" : "text-slate-500 dark:text-gray-400";
+        const improveLabel = item.improved ? "Improved" : "No Gain";
+        const improveClass = item.improved ? "text-emerald-600 dark:text-emerald-400" : "text-orange-600 dark:text-orange-400";
+
+        tr.innerHTML = `
+            <td class="px-4 py-3 text-sm font-medium text-slate-700 dark:text-gray-200">${item.fileName}</td>
+            <td class="px-4 py-3 text-xs font-bold ${changeClass}">${changeLabel}</td>
+            <td class="px-4 py-3 text-xs font-bold ${improveClass}">${improveLabel}</td>
+            <td class="px-4 py-3 text-xs text-slate-600 dark:text-gray-300">${item.beforeStatus} (${item.beforeErrors}E/${item.beforeWarnings}W) -> ${item.afterStatus} (${item.afterErrors}E/${item.afterWarnings}W)</td>
+            <td class="px-4 py-3 text-xs text-slate-500 dark:text-gray-400">${item.note}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    modal.classList.remove('hidden');
 }
 
 export function toggleForceStatus(fileName) {

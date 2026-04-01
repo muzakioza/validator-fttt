@@ -13,11 +13,11 @@ import { GameSystem } from './state/gamification.js';
 import { initTheme } from './ui/theme.js';
 import { setupMainTabs, switchTab } from './ui/navigation.js';
 import { initModals, showToast, toggleGuide } from './ui/modals.js';
-import { initTableEvents, renderDisplayRingTable, renderErrorTable, renderTablePage, updatePaginationInfo, setLenFilter, isEditMode, toggleEditMode } from './ui/tables.js';
+import { initTableEvents, renderDisplayRingTable, renderErrorTable, renderTablePage, updatePaginationInfo, setLenFilter, isEditMode, toggleEditMode, autoFixDisplayRingTable } from './ui/tables.js';
 import { initVisualizerControls, generateSVG } from './ui/visualizer.js';
 
 // Import Services
-import { handleFiles, startBatchValidation, clearValidatorQueue, toggleForceStatus, updateTableRowVerifiedStatus, revalidateEditedData } from './services/validatorService.js';
+import { handleFiles, startBatchValidation, clearValidatorQueue, toggleForceStatus, updateTableRowVerifiedStatus, revalidateEditedData, autoFixAllProcessedFiles } from './services/validatorService.js';
 import { initBatcher, viewMissingFiles, sendBatchToValidator } from './services/batcherService.js';
 import { initConverter } from './services/converterService.js';
 
@@ -120,6 +120,8 @@ function exposeAppActions() {
     // Edit & Re-Validate Actions
     window.appActions.toggleEditMode = toggleEditMode;
     window.appActions.revalidateEditedData = revalidateEditedData;
+    window.appActions.autoFixDisplayRing = autoFixDisplayRing;
+    window.appActions.autoFixAllProcessedFiles = autoFixAllProcessedFiles;
     
     // Batcher Actions
     window.appActions.viewMissingFiles = viewMissingFiles;
@@ -150,6 +152,7 @@ function exposeAppActions() {
     const binds = [
         ['btnStartValidation', 'startBatchValidation'],
         ['btnClearFiles', 'clearValidatorQueue'],
+        ['btnAutoFixAll', 'autoFixAllProcessedFiles'],
         ['btnDownloadReport', 'downloadReport'],
         ['btnDownloadBatchAll', 'downloadBatchAll'],
         ['btnDownloadBatchPass', 'downloadBatchPass'],
@@ -166,6 +169,7 @@ function exposeAppActions() {
         ['tab-data', 'switchTabData'],
         ['tab-errors', 'switchTabErrors'],
         ['btnToggleEditViz', 'toggleEditMode'],
+        ['btnAutoFixDisplayViz', 'autoFixDisplayRing'],
         ['btnRevalidateViz', 'revalidateEditedData']
     ];
 
@@ -175,6 +179,13 @@ function exposeAppActions() {
             el.addEventListener('click', typeof action === 'string' ? window.appActions[action] : action);
         }
     });
+}
+
+async function autoFixDisplayRing() {
+    const fixResult = autoFixDisplayRingTable();
+    if (!fixResult.applied) return;
+
+    await revalidateEditedData();
 }
 
 // --- FUNGSI MODAL VISUALIZER (LOGIKA PENGHUBUNG) ---
